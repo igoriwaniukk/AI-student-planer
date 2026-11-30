@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useChat } from '../hooks/useChat';
-import { buildChatContext, OPEN_CHAT_EVENT } from '../lib/chatContext';
+import { buildChatContext, OPEN_CHAT_EVENT, CLOSE_CHAT_EVENT } from '../lib/chatContext';
 import { upcomingExams, hm, toMinutes, checkBlockConflict, taskShortLabel, daysPill, planFor } from '../lib/plannerLogic';
 import { NUM_TODAY, REFERENCE_DAY } from '../lib/plannerData';
 import { VALUE_KEY, DAY_KEY } from '../lib/i18n';
@@ -8,6 +8,7 @@ import { useLang } from '../lib/useLang';
 import { AppShellPortal, BackButton, Chip } from './ui';
 import { PugImg, PugLive } from './PugMascot';
 import { openPaywall } from '../lib/premium';
+import { showAdded, taskItem, examItem, weekItem, whenLabel } from '../lib/addedFx';
 
 // Claude's replies use light Markdown (bold, line breaks) — render that
 // instead of showing literal "**...**" and losing paragraph breaks.
@@ -68,7 +69,18 @@ function describeAction(action, planner, deps, t) {
     return {
       summary: t('chat.actionAddExam', { label, when: daysPill(t, args.daysUntil).toLowerCase(), grade: subj(args.grade), importance: subj(args.importance), time: hm(args.studyMinutes) }),
       confirmedSummary: t('chat.actionAddExamDone', { label, when: daysPill(t, args.daysUntil).toLowerCase() }),
-      run: () => planner.addCustomExam(args),
+      run: () => {
+        planner.addCustomExam(args);
+        return examItem({ subject: args.subject, title: args.title, day: NUM_TODAY + (args.daysUntil || 0) });
+      },
+    };
+  }
+  if (name === 'add_task') {
+    const when = whenLabel(NUM_TODAY + (Number.isInteger(args.daysUntil) && args.daysUntil >= 0 ? args.daysUntil : 0), true);
+    return {
+      summary: t('chat.actionAddTask', { title: args.title, when }),
+      confirmedSummary: t('chat.actionAddTaskDone', { title: args.title, when }),
+      run: () => taskItem(planner.addTask(args)),
     };
   }
   if (name === 'update_exam_goal') {
@@ -123,23 +135,33 @@ function describeAction(action, planner, deps, t) {
     return {
       summary: t('chat.actionAddRecurring', { name: args.name, day: day(args.day), start: args.start, min: args.durationMinutes }),
       confirmedSummary: t('chat.actionAddRecurringDone', { name: args.name, day: day(args.day), start: args.start }),
-      run: () =>
-        deps.setRecurringActivities(
-          (deps.recurringActivities || []).concat({ id: Date.now(), name: args.name, day: args.day, start: args.start, dur: args.durationMinutes })
-        ),
+      run: () => {
+        // Functional, so several added at once don't overwrite each other.
+        deps.setRecurringActivities((prev) => (prev || []).concat({ id: Date.now() + Math.floor(Math.random() * 1000), name: args.name, day: args.day, start: args.start, dur: args.durationMinutes }));
+        const end = toMinutes(args.start) + (args.durationMinutes || 0);
+        return weekItem({ name: args.name, day: args.day, start: args.start, end: args.durationMinutes ? String(Math.floor(end / 60) % 24).padStart(2, '0') + ':' + String(end % 60).padStart(2, '0') : null });
+      },
     };
   }
   return null;
 }
 
-function ActionConfirmCard({ action, planner, deps, onResolve }) {
+// One card for everything AI Pulgo proposes in a reply (several things
+// from one message are confirmed together).
+function ActionConfirmCard({ actions, planner, deps, onResolve }) {
   const { t } = useLang();
-  const described = describeAction(action, planner, deps, t);
-  if (!described) return null;
+  const described = actions.map((a) => describeAction(a, planner, deps, t)).filter(Boolean);
+  if (!described.length) return null;
+  const many = described.length > 1;
   return (
     <div style={{ padding: 14, borderRadius: 16, background: 'rgba(124,92,255,.1)', border: '1.5px solid rgba(124,92,255,.4)', animation: 'fadeUp .25s ease both' }}>
       <div style={{ fontSize: 11, fontWeight: 750, letterSpacing: '.06em', color: '#c9baff', marginBottom: 7 }}>{t('chat.aiProposes')}</div>
-      <div style={{ fontSize: 13, lineHeight: 1.5, color: '#f4f4f7' }}>{described.summary}</div>
+      {described.map((d, i) => (
+        <div key={i} style={{ display: 'flex', gap: 7, fontSize: 13, lineHeight: 1.5, color: '#f4f4f7', marginTop: i ? 6 : 0 }}>
+          {many && <span style={{ color: '#a58cff', fontWeight: 800, flex: 'none' }}>{i + 1}.</span>}
+          <span>{d.summary}</span>
+        </div>
+      ))}
       <div style={{ display: 'flex', gap: 9, marginTop: 13 }}>
         <div
           onClick={() => onResolve(false)}
@@ -151,7 +173,7 @@ function ActionConfirmCard({ action, planner, deps, onResolve }) {
           onClick={() => onResolve(true, described)}
           style={{ flex: 1.3, height: 40, borderRadius: 12, background: 'linear-gradient(155deg,#8b6dff,#6d4dff)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12.5, fontWeight: 700, cursor: 'pointer' }}
         >
-          {t('chat.confirm')}
+          {many ? t('chat.confirmAll') : t('chat.confirm')}
         </div>
       </div>
     </div>
@@ -297,7 +319,7 @@ export default function ChatWidget({ planner, weeklyCapacity, profileDefaults, s
   const { t } = useLang();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
-  const { messages, sending, error, send, action, clearAction, appendAssistantMessage, clearChat, reportMessage } = useChat();
+  const { messages, sending, error, send, actions, clearAction, appendAssistantMessage, clearChat, reportMessage } = useChat();
   const [reporting, setReporting] = useState(null);
   const bottomRef = useRef(null);
   const scrollRef = useRef(null);
@@ -315,7 +337,7 @@ export default function ChatWidget({ planner, weeklyCapacity, profileDefaults, s
   useEffect(() => {
     const el = scrollRef.current;
     if (open && el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
-  }, [messages, sending, error, action, open, area?.height]);
+  }, [messages, sending, error, actions, open, area?.height]);
 
   function handleSend(text) {
     const toSend = text ?? input;
@@ -325,10 +347,13 @@ export default function ChatWidget({ planner, weeklyCapacity, profileDefaults, s
     setInput('');
   }
 
+  // Runs everything confirmed; whatever got added (tasks, exams, weekly
+  // activities) then shows on the "Added!" stamp screen.
   function handleResolveAction(confirmed, described) {
-    if (confirmed && described) {
-      described.run();
-      appendAssistantMessage(described.confirmedSummary);
+    if (confirmed && described?.length) {
+      const added = described.map((d) => d.run()).filter((x) => x && x.kind);
+      appendAssistantMessage(described.map((d) => d.confirmedSummary).join('\n'));
+      if (added.length) showAdded(added);
     } else {
       appendAssistantMessage(t('chat.cancelledMessage'));
     }
@@ -378,8 +403,10 @@ export default function ChatWidget({ planner, weeklyCapacity, profileDefaults, s
   // Other screens open the chat by firing OPEN_CHAT_EVENT (Home's tip card).
   useEffect(() => {
     const onOpen = () => openChat();
+    const onClose = () => setOpen(false);
     window.addEventListener(OPEN_CHAT_EVENT, onOpen);
-    return () => window.removeEventListener(OPEN_CHAT_EVENT, onOpen);
+    window.addEventListener(CLOSE_CHAT_EVENT, onClose);
+    return () => { window.removeEventListener(OPEN_CHAT_EVENT, onOpen); window.removeEventListener(CLOSE_CHAT_EVENT, onClose); };
   });
   const helloText = t('chat.pugHello' + (helloIdx % 3));
 
@@ -502,7 +529,7 @@ export default function ChatWidget({ planner, weeklyCapacity, profileDefaults, s
 
               {sending && <TypingBubble />}
 
-              {action && <ActionConfirmCard action={action} planner={planner} deps={deps} onResolve={handleResolveAction} />}
+              {actions.length > 0 && <ActionConfirmCard actions={actions} planner={planner} deps={deps} onResolve={handleResolveAction} />}
 
               {error && (
                 <div style={{ padding: 12, borderRadius: 14, background: 'rgba(245,165,36,.08)', border: '1px solid rgba(245,165,36,.3)', fontSize: 12, lineHeight: 1.45, color: '#f7c46c' }}>

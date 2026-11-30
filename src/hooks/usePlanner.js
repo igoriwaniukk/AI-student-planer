@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLang } from '../lib/useLang';
 import { TASK_TEXT_KEY, VALUE_KEY } from '../lib/i18n';
 import {
-  PLAN_LABELS, PREP_LABELS, RESCUE_LABELS, GOALS, REFERENCE_DAY, NUM_TODAY, PRIORITIES, RESCUE_TIME_MINUTES, realDateForNum, LEVELS,
+  PLAN_LABELS, PREP_LABELS, RESCUE_LABELS, GOALS, REFERENCE_DAY, NUM_TODAY, PRIORITIES, RESCUE_TIME_MINUTES, realDateForNum, LEVELS, SUBJECTS,
 } from '../lib/plannerData';
 import { buildSchedule, buildRescueSchedule, activeIds as computeActiveIds, checkBlockConflict, upcomingExams, buildPrepSessions, buildPrepDates, buildPrepDayNums, weekdayDateLabel, dayConstraints, daysUntilFromISODate, durOf, taskKey, dayInfo, prepDayLabel, isTaskOn, taskDueOnDay, daySessionBreakdown, localDateKey, sessionDur, sessionClock, dayOpenTasks, timeStrToMinutes, roundedNowMinutes, planFor, draftFor, workingPlan, plannedElsewhere, timedTodoBlocks } from '../lib/plannerLogic';
 import { requestAIPlan } from '../lib/aiPlan';
@@ -13,6 +13,7 @@ import { requestAIRescue } from '../lib/aiRescue';
 import { WIN_EVENT } from '../lib/premium';
 import { SESSION_DONE_EVENT } from '../lib/streakRewards';
 import { TASK_DONE_EVENT } from '../lib/pugWorld/events';
+import { showAdded, taskItem } from '../lib/addedFx';
 import { PLAN_DONE_EVENT, DAY_DONE_EVENT } from '../lib/pugWorld/events';
 
 // The only slice of usePlanner's state that survives a reload / syncs across
@@ -66,6 +67,7 @@ export function freshExamForm() {
     deadlineOnlySaved: false,
     onlyDeadlineAsk: false,
     prepSaved: false,
+    justAdded: null, // stamp items for the "Added!" screen (see addedFx.js)
     prepSessions,
     prepDates: buildPrepDates(prepSessions.length),
     prepDayNums: buildPrepDayNums(prepSessions.length),
@@ -245,6 +247,14 @@ export function initialState(defaults, activities, persisted) {
   return base;
 }
 
+// Unique even when several things are added in the same millisecond (AI
+// Pulgo adding a few at once).
+let idSeq = 0;
+function newId() {
+  idSeq = (idSeq + 1) % 1000;
+  return 'custom-' + Date.now() + (idSeq ? '-' + idSeq : '');
+}
+
 export function usePlanner(defaults, activities, recurringActivities, persisted, setPersisted, recordStudyDay) {
   // Aliased (not `t`) since several functions below use `t` as a local
   // parameter name for a time string, which would otherwise shadow this.
@@ -362,6 +372,13 @@ export function usePlanner(defaults, activities, recurringActivities, persisted,
   function update(patch) {
     setState((s) => ({ ...s, ...(typeof patch === 'function' ? patch(s) : patch) }));
   }
+  // A task just got added (saveTaskEdit / addTask run inside a state
+  // update, which mustn't fire events): the "Added!" stamp screen, once.
+  useEffect(() => {
+    if (!state.justAdded) return;
+    showAdded(state.justAdded);
+    setState((s) => ({ ...s, justAdded: null }));
+  }, [state.justAdded]);
 
   // Which logical day the Planner screen is currently building a schedule
   // for, read off state rather than the closed-over `planDayNum` above — the
@@ -837,7 +854,7 @@ export function usePlanner(defaults, activities, recurringActivities, persisted,
       // The Add task page lets the subject stay empty ("Homework" on its own).
       const subject = fm.subject || 'Inny';
       const kind = fm.kind || undefined;
-      const id = isNew ? 'custom-' + Date.now() : fm.id;
+      const id = isNew ? newId() : fm.id;
       // A repeating task has no single day-num — it matches whichever of its
       // chosen weekdays a given dayNum falls on (see taskDueOnDay in
       // plannerLogic.js) instead.
@@ -888,10 +905,30 @@ export function usePlanner(defaults, activities, recurringActivities, persisted,
       // length) — or leaves that plan if it no longer belongs to its day.
       const edited = defs.find((t) => t.id === id);
       const blockFor = (planDay) => (isPersonal ? undefined : (!taskDueOnDay(edited, planDay) ? null : { start: startMin, dur: fm.dur }));
-      return { taskDefs: defs, durOverride, startOverride, tasks, taskState, ...plansAfterEdit(s, id, blockFor), taskEdit: null, editErrors: {}, teToast: true };
+      return { taskDefs: defs, durOverride, startOverride, tasks, taskState, ...plansAfterEdit(s, id, blockFor), taskEdit: null, editErrors: {}, teToast: true, justAdded: isNew ? [taskItem(edited)] : s.justAdded };
     });
     clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => update({ teToast: false }), 2200);
+  }
+  // A task from AI Pulgo (add_task in the chat): due on a day, no set time,
+  // the planner fits it in like any other task. `silent`: the chat shows
+  // its own "Added!" screen for everything it added at once.
+  function addTask({ title, subject, daysUntil, durationMinutes, personal }) {
+    const id = newId();
+    const name = String(title || '').trim() || translate('quickAdd.taskTitle');
+    const day = Number.isInteger(daysUntil) && daysUntil >= 0 ? NUM_TODAY + Math.min(daysUntil, 365) : NUM_TODAY;
+    const dur = Math.min(240, Math.max(5, Math.round(durationMinutes || 30)));
+    const subj = SUBJECTS.includes(subject) ? subject : 'Inny';
+    const d = personal
+      ? { id, category: 'personal', title: name, priority: PRIORITIES[1], note: '', day, repeatDays: [], color: '#a58cff', short: name, at: null }
+      : { id, category: 'school', subject: subj, title: name, dur, priority: PRIORITIES[1], note: '', day, repeatDays: [], color: '#a58cff', short: subj + ' — ' + name };
+    update((s) => ({
+      taskDefs: s.taskDefs.concat(d),
+      tasks: { ...s.tasks, [id]: !personal },
+      taskState: { ...s.taskState, [id]: { status: 'planned' } },
+      durOverride: personal ? s.durOverride : { ...s.durOverride, [id]: dur },
+    }));
+    return d;
   }
   function removeTaskDef(id) {
     update((s) => {
@@ -1282,7 +1319,7 @@ export function usePlanner(defaults, activities, recurringActivities, persisted,
     });
   }
   function addCustomExam({ subject, title, daysUntil, grade, importance, studyMinutes, color }) {
-    const id = 'custom-' + Date.now();
+    const id = newId();
     // v: 2 = day is the exam's real date (see the migration in initialState).
     const exam = { id, subject, title, color: color || '#8fbaff', day: NUM_TODAY + daysUntil, v: 2 };
     update((s) => ({
@@ -1352,7 +1389,7 @@ export function usePlanner(defaults, activities, recurringActivities, persisted,
     toggleTask, generatePlan, deadlineGenerate, rescueGenerate, startNewExam,
     startSession, togglePause, dismissBreakReminder, openFinish, cancelFinish, confirmFinish,
     openBlockEdit, moveBlockEdit, cancelBlockEdit, saveBlockEdit, removeBlock,
-    addSessionMinute, completeSession, openTaskEdit, openNewTaskEdit, patchTaskEdit, stepTaskDur, cancelTaskEdit, saveTaskEdit, removeTaskDef,
+    addSessionMinute, completeSession, openTaskEdit, openNewTaskEdit, patchTaskEdit, stepTaskDur, cancelTaskEdit, saveTaskEdit, addTask, removeTaskDef,
     toggleManualMode, regenerateOrCancel, confirmPlan, goHomeSaved,
     openEnergySheet, cancelEnergySheet, saveEnergySheet,
     toggleReason, setRescueTime, confirmRescue, goHomeRescued,

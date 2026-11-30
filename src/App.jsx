@@ -5,6 +5,8 @@ import Paywall from './components/Paywall';
 import ChatWidget from './components/ChatWidget';
 import QuickAddSheet from './components/QuickAddSheet';
 import AddTaskPage from './components/AddTaskPage';
+import { AddedStampHost } from './components/AddedStamp';
+import { CLOSE_CHAT_EVENT } from './lib/chatContext';
 import Plans from './screens/Plans';
 import Focus from './screens/Focus';
 import FinishSheet from './components/FinishSheet';
@@ -445,6 +447,7 @@ function MainApp({ name, setName, profilePhoto, setProfilePhoto, activities, set
       />
 
       <AddTaskPage key={state.taskEdit && state.taskEdit.id == null ? 'add-task' : 'closed'} planner={planner} />
+      <AddedStampHost onSeeWeek={() => { window.dispatchEvent(new Event(CLOSE_CHAT_EVENT)); setQuickAddOpen(false); planner.go('calendar'); }} />
 
       {TAB_SCREENS.has(screen) && <TabBar screen={screen} onNavigate={planner.go} onFabClick={() => setQuickAddOpen(true)} fabActive={quickAddOpen} />}
 
