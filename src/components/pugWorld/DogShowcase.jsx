@@ -83,7 +83,7 @@ export function Places({ state, dogId, update }) {
   return (
     <div style={{ ...CARD, marginTop: 14 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
-        <div style={{ fontSize: 15, fontWeight: 750 }}>{t('pw.live.title')}</div>
+        <div style={{ fontSize: 16, fontWeight: 900 }}>{t('pw.live.title')}</div>
         <div style={{ fontSize: 11.5, color: '#8a8a99' }}>{t('pw.live.pick', { n: DOG_MAX_PLACES })}</div>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 8, marginTop: 12 }}>
@@ -95,11 +95,11 @@ export function Places({ state, dogId, update }) {
             <div
               key={p}
               onClick={locked || blocked ? undefined : () => update((s) => togglePlace(s, dogId, p === 'none' ? null : p))}
-              style={{ position: 'relative', height: 76, borderRadius: 16, marginBottom: 4, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, cursor: locked || blocked ? 'default' : 'pointer', ...(on ? { background: '#1cb0f6', boxShadow: '0 4px 0 #1899d6' } : { background: '#1f1c2b', boxShadow: '0 4px 0 #0f0e17' }), opacity: blocked ? 0.4 : 1 }}
+              style={{ position: 'relative', height: 64, borderRadius: 15, marginBottom: 4, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 5, cursor: locked || blocked ? 'default' : 'pointer', ...(on ? { background: '#7c5cff', boxShadow: '0 4px 0 #5b3ee0' } : { background: '#1d1a27', boxShadow: '0 4px 0 #0f0e17' }), opacity: blocked ? 0.4 : 1 }}
             >
               <svg width="22" height="22" viewBox="0 0 22 22" fill="none">{PLACE_ICON[p](on ? '#fff' : '#8a8a99')}</svg>
               <span style={{ fontSize: 12, fontWeight: 750, color: on ? '#fff' : '#b9b9c8', textAlign: 'center', lineHeight: 1.15, padding: '0 4px' }}>{t('pw.place.' + p)}</span>
-              {on && p !== 'none' && <span style={{ position: 'absolute', top: 6, right: 7, width: 17, height: 17, borderRadius: '50%', background: '#fff', color: '#1899d6', display: 'grid', placeItems: 'center', fontSize: 10, fontWeight: 900 }}>✓</span>}
+              {on && p !== 'none' && <span style={{ position: 'absolute', top: 6, right: 7, width: 17, height: 17, borderRadius: '50%', background: '#fff', color: '#5b3ee0', display: 'grid', placeItems: 'center', fontSize: 10, fontWeight: 900 }}>✓</span>}
             </div>
           );
         })}

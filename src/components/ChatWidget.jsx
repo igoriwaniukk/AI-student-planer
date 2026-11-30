@@ -367,7 +367,9 @@ export default function ChatWidget({ planner, weeklyCapacity, profileDefaults, s
   // left for whatever naturally lands there (energy picker, time chips)
   // without covering one or the other. Simplest reliable fix: park the FAB
   // off-screen for this one screen rather than fight the layout with it.
-  const fabHidden = planner.state.screen === 'rescue' && !open;
+  // My dogs (the dog game) is a page of its own: the button would only
+  // cover its cards there.
+  const fabHidden = (planner.state.screen === 'rescue' || planner.state.screen === 'pets') && !open;
 
   // Tab screens: just above the tab bar (higher while the running-task bar
   // shows). Every other screen has no tab bar but often a big button at the
