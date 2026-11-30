@@ -1,6 +1,4 @@
 import { BackButton, StickyFooter, PrimaryButton, BottomSheet, OptionRow } from '../components/ui';
-import AddedStamp from '../components/AddedStamp';
-import { examItem } from '../lib/addedFx';
 import { VALUE_KEY } from '../lib/i18n';
 import { useLang } from '../lib/useLang';
 import { NUM_TODAY } from '../lib/plannerData';
@@ -12,7 +10,7 @@ export default function Prep({ planner }) {
   const { t } = useLang();
   const {
     state, openSession, pickSessionDate, pickSessionTime, pickSessionDur, cancelSession, saveSession,
-    askOnlyDeadline, backToPrep, saveOnlyDeadline, confirmPrep, goHomeDeadline, go,
+    askOnlyDeadline, backToPrep, saveOnlyDeadline, confirmPrep, go,
   } = planner;
 
   const SESSIONS = state.prepSessions;
@@ -157,12 +155,6 @@ export default function Prep({ planner }) {
         </div>
       )}
 
-      {state.prepSaved && (
-        <AddedStamp
-          items={[examItem({ subject: state.subject, title: state.nameValue.trim(), day: NUM_TODAY + (daysUntilFromISODate(state.examDate) ?? 0), sessions: SESSIONS.length })]}
-          onDone={goHomeDeadline}
-        />
-      )}
     </div>
     </>
   );

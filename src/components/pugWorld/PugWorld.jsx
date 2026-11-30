@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { AppShellPortal, BackButton } from '../ui';
 import { useLang } from '../../lib/useLang';
 import { localDateKey, pluralForm } from '../../lib/plannerLogic';
 import { DOGS, DOG_BY_ID, BREED_IDS, STARTERS, OUTFIT_BY_ID, OUTFIT_SETS, RARITIES } from '../../lib/pugWorld/catalog.js';
 import {
-  CHEST_PRICE, collectionScore, dogPower, bumpMission,
+  CHEST_PRICE, collectionScore, dogPower,
   shopOffers, buyOutfit, buyChest, breedDogs, chooseStarter, buySet, setPrice, wearSet, fullSetOn,
 } from '../../lib/pugWorld/logic.js';
 import Dog2D from './Dog2D';
@@ -43,7 +43,6 @@ export default function PugWorld({ pw, intent, onStudy, onBack }) {
   const [chances, setChances] = useState(false);
   const overlay = opening || showDog || chances;
 
-  useEffect(() => { if (tab === 'album' && pw.started) update((s) => bumpMission(s, 'album')); }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="sc" style={{ height: '100%', overflowY: 'auto', padding: '20px 16px calc(var(--tabbar-h) + 28px)', position: 'relative', zIndex: 1 }}>
@@ -148,7 +147,7 @@ function MyDogs({ pw, onOpenChest, onChances, onStudy, onShop, onAlbum }) {
   const level = state.dogs[fav]?.level || 1;
   const [trick, setTrick] = useState(0);
   const [jump, setJump] = useState(0);
-  const doTrick = () => { setTrick((k) => k + 1); update((s) => bumpMission(s, 'trick')); };
+  const doTrick = () => setTrick((k) => k + 1);
   const owned = Object.keys(state.dogs).length;
   return (
     <>

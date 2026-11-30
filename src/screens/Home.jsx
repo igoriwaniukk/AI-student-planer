@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import PugWorldCard, { HomeMissions } from '../components/pugWorld/PugWorldCard';
+import PugWorldCard, { HomeEarn } from '../components/pugWorld/PugWorldCard';
 import ScreenPets from '../components/pugWorld/ScreenPets';
 import { CoinPill } from '../components/pugWorld/bits';
 import { openPugWorld } from '../lib/pugWorld/events';
@@ -8,7 +8,7 @@ import { span, hm, zad, pluralForm, taskShortLabel, daysPill, sessionClock, dayO
 import { dailyTip } from '../lib/dailyTip';
 import { OPEN_CHAT_EVENT } from '../lib/chatContext';
 import { usePremium, openPaywall } from '../lib/premium';
-import { MAX_FREEZES, SESSIONS_PER_FREEZE } from '../lib/streakRewards';
+import { MAX_FREEZES, SESSIONS_PER_FREEZE, openStreak } from '../lib/streakRewards';
 import { PugImg } from '../components/PugMascot';
 import { iconForTask, iconForSubject } from '../lib/taskAuto';
 import { useLastSeenStreak, useDismissedMissedSession } from '../lib/store';
@@ -154,7 +154,7 @@ function StreakCard({ streak, best, doneToday, selectedDay, onSelectDay, eventDa
       background: `radial-gradient(120% 90% at 0% 0%,rgba(245,165,36,${lit ? 0.16 : 0.07}),transparent 55%),${isPremium ? 'linear-gradient(160deg,#1a1510,#121019 60%)' : '#121019'}`,
     }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '0 2px' }}>
+      <div onClick={openStreak} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '0 2px', cursor: 'pointer' }}>
         <div
           style={{
             width: 46, height: 46, borderRadius: 14, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24,
@@ -661,7 +661,7 @@ function StatsBar({ profilePhoto, initials, onProfile, streak, doneToday, freeze
         {!profilePhoto && initials}
       </div>
       <div style={{ flex: 1 }} />
-      <div style={pill(doneToday || streak > 0 ? '#ffb54a' : '#8a8a99')}>
+      <div onClick={openStreak} style={pill(doneToday || streak > 0 ? '#ffb54a' : '#8a8a99', { cursor: 'pointer' })}>
         <span style={{ fontSize: 15, filter: doneToday ? 'none' : 'grayscale(1)', opacity: doneToday ? 1 : 0.7 }}>🔥</span>{streak}
       </div>
       <div style={pill('#9fd0ff')}><span style={{ fontSize: 14 }}>🧊</span>{freezes}</div>
@@ -734,7 +734,7 @@ export default function Home({ planner, studentName, profilePhoto, studyHistory 
       />
       <StreakNotice notice={streakNotice} onDismiss={() => setLastSeenStreak(streak)} />
       {isRealDay && <PugWorldCard pw={pugWorld} />}
-      {isRealDay && <HomeMissions pw={pugWorld} />}
+      {isRealDay && <HomeEarn pw={pugWorld} />}
 
       {state.rescueApplied && (() => {
         const movedCount = Object.values(state.rescueDecisions || {}).filter((d) => d === 'moved').length;

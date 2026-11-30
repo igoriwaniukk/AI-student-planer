@@ -353,7 +353,9 @@ export default function ChatWidget({ planner, weeklyCapacity, profileDefaults, s
     if (confirmed && described?.length) {
       const added = described.map((d) => d.run()).filter((x) => x && x.kind);
       appendAssistantMessage(described.map((d) => d.confirmedSummary).join('\n'));
-      if (added.length) showAdded(added);
+      // An exam among them earns the dog game's exam chest (once a day).
+      const exam = actions.find((a) => a.name === 'add_exam' && a.args?.daysUntil >= 1);
+      if (added.length) showAdded(added, exam ? { earn: { kind: 'exam', daysUntil: exam.args.daysUntil } } : {});
     } else {
       appendAssistantMessage(t('chat.cancelledMessage'));
     }

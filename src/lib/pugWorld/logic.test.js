@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { DOGS, STARTERS, RARITIES, BREED_IDS } from './catalog';
 import {
   EMPTY, normalize, CHEST_ODDS, CHEST_CONTENTS, rollRarity, addDog, openChest, addChest, dogPower, collectionScore, coinBonus,
-  missionsFor, ensureDay, bumpMission, onTaskDone, claimCalendar, canClaimCalendar, shopOffers, buyOutfit, buyChest, toggleOutfit,
-  onSession, onPlan, onDayFinished, monthlyFor, MONTHLY_TARGET, dogsOn, placesOf, togglePlace, rollUpgrade, setChestType, buySet, setPrice, wearSet, fullSetOn, onStreak, onPremiumDay, chooseStarter, completedSets, breedDogs,
+  ensureDay, shopOffers, buyOutfit, buyChest, toggleOutfit, onPlanning, earnedToday, EARN_REPEAT_COINS,
+  onSession, onPlan, onDayFinished, dogsOn, placesOf, togglePlace, rollUpgrade, setChestType, buySet, setPrice, wearSet, fullSetOn, onStreak, onPremiumDay, chooseStarter, completedSets, breedDogs,
 } from './logic';
 
 const seq = (...xs) => { let i = 0; return () => xs[i++ % xs.length]; };
@@ -91,40 +91,9 @@ describe('chests and dogs', () => {
 });
 
 describe('daily', () => {
-  it('3 different missions a day, one about studying', () => {
-    const m = missionsFor('2026-11-13');
-    expect(m).toHaveLength(3);
-    expect(new Set(m).size).toBe(3);
-    expect(m[0]).toMatch(/^(session|min)/);
-    expect(missionsFor('2026-11-13')).toEqual(m);
-  });
-  it('each mission gives a small chest and all 3 give a silver chest', () => {
-    let s = ensureDay(EMPTY, '2026-11-13');
-    s = { ...s, missions: { ...s.missions, items: [{ id: 'session', done: false }, { id: 'chest', done: false }, { id: 'dress', done: false }] } };
-    s = bumpMission(s, 'session'); s = bumpMission(s, 'chest');
-    expect(s.coins).toBe(0);
-    expect(s.chests.filter((c) => c.from === 'mission' && c.type === 'small')).toHaveLength(2);
-    s = bumpMission(s, 'dress');
-    expect(s.missions.bonus).toBe(true);
-    expect(s.chests.at(-1)).toMatchObject({ type: 'silver', from: 'missions' });
-  });
-  it('minutes and tasks: a session counts its minutes and as a task; a to-do counts once a day', () => {
-    let s = ensureDay(EMPTY, '2026-11-13');
-    s = { ...s, missions: { ...s.missions, items: [{ id: 'min45', done: false }, { id: 'task3', done: false }, { id: 'trick', done: false }] } };
-    s = onSession(s, 'c1', null, 30);
-    expect(s.missions.counts).toMatchObject({ minutes: 30, task: 1, session: 1 });
-    s = onTaskDone(s, 'todo-a'); s = onTaskDone(s, 'todo-a');
-    expect(s.missions.counts.task).toBe(2);
-    s = onSession(s, 'c2', null, 20);
-    expect(s.missions.items.filter((m) => m.done).map((m) => m.id)).toEqual(['min45', 'task3']);
-  });
-  it('calendar: once a day, day 7 is a gold chest, missing a day never resets', () => {
-    let s = EMPTY;
-    for (let i = 1; i <= 6; i++) s = claimCalendar(s, '2026-11-0' + i).state;
-    expect(canClaimCalendar(s, '2026-11-06')).toBe(false);
-    const r = claimCalendar(s, '2026-11-20');
-    expect(r.reward).toEqual({ chest: 'gold' });
-    expect(r.state.calendar.day).toBe(7);
+  it('a new day: a new shop; old missions are left alone', () => {
+    const s = ensureDay({ ...EMPTY, shop: { date: '2026-11-29', bought: ['cap'] } }, '2026-11-30');
+    expect(s.shop).toEqual({ date: '2026-11-30', bought: [] });
   });
   it('shop: 4 offers a day with one deal; buying needs coins', () => {
     const offers = shopOffers(EMPTY, '2026-11-13');
@@ -145,18 +114,30 @@ describe('daily', () => {
   });
 });
 
-describe('monthly challenge', () => {
-  it('20 sessions in a month give an epic chest and 300 coins, once; a new month starts over', () => {
-    let s = EMPTY;
-    for (let i = 0; i < MONTHLY_TARGET; i++) s = onSession(s, 'c' + i, '2026-11');
-    expect(monthlyFor(s, '2026-11')).toMatchObject({ sessions: 20, done: true });
-    // a small chest at 7, a silver one at 13, the epic one at 20
-    expect(s.chests.filter((c) => c.from === 'monthly').map((c) => c.type)).toEqual(['small', 'silver', 'epic']);
-    s = onSession(s, 'x', '2026-11');
-    expect(s.chests.filter((c) => c.from === 'monthly')).toHaveLength(3);
-    expect(monthlyFor(s, '2026-12')).toMatchObject({ sessions: 0, done: false });
-    s = onSession(s, 'y', '2026-12');
-    expect(monthlyFor(s, '2026-12').sessions).toBe(1);
+describe('earn chests by planning', () => {
+  const D = '2026-11-30';
+  it('an exam gives a small chest once a day, then coins; it must be at least a day away', () => {
+    expect(onPlanning(EMPTY, D, 'exam', 0).reward).toBeNull();
+    let r = onPlanning(EMPTY, D, 'exam', 3, 'e1');
+    expect(r.reward).toEqual({ chest: 'small', id: 'e1' });
+    expect(r.state.chests).toEqual([{ id: 'e1', type: 'small', from: 'exam' }]);
+    expect(earnedToday(r.state, D)).toEqual(['exam']);
+    r = onPlanning(r.state, D, 'exam', 5);
+    expect(r.reward).toEqual({ coins: EARN_REPEAT_COINS });
+    expect(r.state.chests).toHaveLength(1);
+    expect(earnedToday(r.state, '2026-12-01')).toEqual([]);
+    expect(onPlanning(r.state, '2026-12-01', 'exam', 2).reward.chest).toBe('small');
+  });
+  it('a prep plan gives a silver chest and ticks the exam too', () => {
+    const r = onPlanning(EMPTY, D, 'prep', 6);
+    expect(r.reward.chest).toBe('silver');
+    expect(earnedToday(r.state, D).sort()).toEqual(['exam', 'prep']);
+    expect(onPlanning(r.state, D, 'exam', 2).reward).toEqual({ coins: EARN_REPEAT_COINS });
+  });
+  it('approving a plan and a session tick their rows', () => {
+    let s = onPlan(EMPTY, D);
+    s = onSession(s, 's1', D);
+    expect(earnedToday(s, D).sort()).toEqual(['plan', 'session']);
   });
 });
 
@@ -190,9 +171,8 @@ describe('rewards from studying', () => {
     expect(s.chests.filter((c) => c.type === 'silver')).toHaveLength(1);
     s = onStreak(onStreak(s, 7), 7);
     expect(s.chests.filter((c) => c.type === 'gold')).toHaveLength(2);
-    const coins = s.coins;
     s = onPlan(onPlan(s, '2026-11-13'), '2026-11-13');
-    expect(s.coins).toBe(coins + 15);
+    expect(s.chests.filter((c) => c.from === 'plan')).toHaveLength(1);
     s = onPremiumDay(onPremiumDay(s, '2026-11-13'), '2026-11-13');
     expect(s.chests.filter((c) => c.from === 'premium')).toHaveLength(1);
   });

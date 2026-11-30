@@ -3,8 +3,6 @@ import { KINDS, SUBJECTS, GOALS, LEVELS, NUM_TODAY } from '../lib/plannerData';
 import { formatMonthDay, daysUntilFromISODate, localDateKey } from '../lib/plannerLogic';
 import { VALUE_KEY } from '../lib/i18n';
 import { BackButton, StickyFooter, Chip, Toggle } from '../components/ui';
-import AddedStamp from '../components/AddedStamp';
-import { examItem } from '../lib/addedFx';
 import { Eyebrow, SettingRow, ROW_LINE } from '../components/ListRows';
 import WheelDatePicker from '../components/WheelDatePicker';
 import WheelTimePicker from '../components/WheelTimePicker';
@@ -29,7 +27,7 @@ const sentence = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(
 
 export default function Deadline({ planner }) {
   const { t } = useLang();
-  const { state, setField, addTopic, setTopic, removeTopic, deadlineSubmit, goHomeDeadline } = planner;
+  const { state, setField, addTopic, setTopic, removeTopic, deadlineSubmit } = planner;
   const [open, setOpen] = useState(null);
   const toggle = (k) => setOpen((o) => (o === k ? null : k));
   const nameEmpty = !state.nameValue.trim();
@@ -122,9 +120,6 @@ export default function Deadline({ planner }) {
         {nameEmpty && <div style={{ textAlign: 'center', fontSize: 12.5, color: '#f7c46c', marginTop: 10 }}>{t('dl.nameRequired')}</div>}
       </StickyFooter>
 
-      {state.deadlineOnlySaved && (
-        <AddedStamp items={[examItem({ subject: state.subject, title: state.nameValue.trim(), day: NUM_TODAY + (daysUntilFromISODate(state.examDate) ?? 0) })]} onDone={goHomeDeadline} />
-      )}
     </div>
     </>
   );

@@ -6,6 +6,7 @@ import ChatWidget from './components/ChatWidget';
 import QuickAddSheet from './components/QuickAddSheet';
 import AddTaskPage from './components/AddTaskPage';
 import { AddedStampHost } from './components/AddedStamp';
+import { StreakScreenHost } from './components/StreakScreen';
 import { CLOSE_CHAT_EVENT } from './lib/chatContext';
 import Plans from './screens/Plans';
 import Focus from './screens/Focus';
@@ -33,13 +34,12 @@ import {
 } from './lib/store';
 import { usePlanner } from './hooks/usePlanner';
 import { useStreakRewards } from './hooks/useStreakRewards';
-import { MAX_FREEZES } from './lib/streakRewards';
+import { MAX_FREEZES, openStreak } from './lib/streakRewards';
 import { usePugWorld } from './hooks/usePugWorld';
 import PugWorld from './components/pugWorld/PugWorld';
 import MissionsPage from './components/pugWorld/MissionsPage';
 import { SessionReward, EarnedChest } from './components/pugWorld/PugWorldCard';
 import RewardFx from './components/pugWorld/RewardFx';
-import MissionProgress from './components/pugWorld/MissionProgress';
 import { LanguageProvider } from './lib/LanguageContext';
 import { computeStreak, studiedToday, localDateKey, daySessionBreakdown, statusOn, dayOpenTasks, wrapUpMinutes, planFor } from './lib/plannerLogic';
 import { NUM_TODAY } from './lib/plannerData';
@@ -233,7 +233,7 @@ function MainApp({ name, setName, profilePhoto, setProfilePhoto, activities, set
   const streakRewards = useStreakRewards({ studyHistory, streak, isPremium: premium.enabled && premium.premium, freezeDays });
   // The dog game (while it's a preview: only when switched on). Its two
   // pages aren't tabs: My dogs ('pets', from tapping a dog anywhere) and
-  // Missions (from the missions card on Home). openPugWorld(...) /
+  // Earn chests ('missions', from the card on Home). openPugWorld(...) /
   // openMissions() land here; their back buttons return where you came from.
   const [petsIntent, setPetsIntent] = useState({ n: 0 });
   const [gameBack, setGameBack] = useState({ pets: 'home', missions: 'home' });
@@ -380,7 +380,13 @@ function MainApp({ name, setName, profilePhoto, setProfilePhoto, activities, set
         />
       )}
       {screen === 'pets' && pugWorld.enabled && <PugWorld key={petsIntent.n} pw={pugWorld} intent={petsIntent} onStudy={() => planner.go('home')} onBack={() => planner.go(gameBack.pets === 'pets' ? 'home' : gameBack.pets)} />}
-      {screen === 'missions' && pugWorld.enabled && <MissionsPage pw={pugWorld} onBack={() => planner.go(gameBack.missions === 'missions' || gameBack.missions === 'pets' ? 'home' : gameBack.missions)} />}
+      {screen === 'missions' && pugWorld.enabled && (
+        <MissionsPage
+          pw={pugWorld} streak={streak} onStreak={openStreak}
+          onBack={() => planner.go(gameBack.missions === 'missions' || gameBack.missions === 'pets' ? 'home' : gameBack.missions)}
+          onDo={(kind) => (kind === 'exam' || kind === 'prep' ? planner.startNewExam() : planner.go('planner'))}
+        />
+      )}
       {screen === 'calendar' && <Calendar planner={planner} activities={activities} recurringActivities={recurringActivities} pugWorld={pugWorld} />}
       {screen === 'tasks' && <Tasks planner={planner} pugWorld={pugWorld} />}
       {screen === 'planner' && <Planner planner={planner} pugWorld={pugWorld} />}
@@ -447,14 +453,14 @@ function MainApp({ name, setName, profilePhoto, setProfilePhoto, activities, set
       />
 
       <AddTaskPage key={state.taskEdit && state.taskEdit.id == null ? 'add-task' : 'closed'} planner={planner} />
-      <AddedStampHost onSeeWeek={() => { window.dispatchEvent(new Event(CLOSE_CHAT_EVENT)); setQuickAddOpen(false); planner.go('calendar'); }} />
+      <StreakScreenHost studyHistory={studyHistory} streak={streak} doneToday={todayDone} />
+      <AddedStampHost pw={pugWorld} onSeeWeek={() => { window.dispatchEvent(new Event(CLOSE_CHAT_EVENT)); setQuickAddOpen(false); planner.go('calendar'); }} />
 
       {TAB_SCREENS.has(screen) && <TabBar screen={screen} onNavigate={planner.go} onFabClick={() => setQuickAddOpen(true)} fabActive={quickAddOpen} />}
 
       {/* Waits for the focus screen's finish animation before celebrating. */}
       {celebrating && screen !== 'focus' && <StreakCelebration streak={streak} milestone={streakRewards.milestone} onClose={() => { setCelebrating(false); streakRewards.clearMilestone(); }} />}
 
-      <MissionProgress pw={pugWorld} ready={!celebrating && screen !== 'focus' && !paywall} />
       <SessionReward pw={pugWorld} ready={!celebrating && screen !== 'focus' && !paywall} />
       <EarnedChest pw={pugWorld} ready={!celebrating && screen !== 'focus' && !paywall} />
       <RewardFx pw={pugWorld} />

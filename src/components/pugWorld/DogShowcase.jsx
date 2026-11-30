@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLang } from '../../lib/useLang';
 import { DOG_BY_ID } from '../../lib/pugWorld/catalog.js';
-import { LEVEL_COPIES, MAX_LEVEL, dogPower, dogPerk, bumpMission, PLACES, DOG_MAX_PLACES, placesOf, togglePlace } from '../../lib/pugWorld/logic.js';
+import { LEVEL_COPIES, MAX_LEVEL, dogPower, dogPerk, PLACES, DOG_MAX_PLACES, placesOf, togglePlace } from '../../lib/pugWorld/logic.js';
 import Dog2D from './Dog2D';
 import Wardrobe from './Wardrobe';
 import { CoinIcon } from './icons';
@@ -29,7 +29,7 @@ export default function DogShowcase({ pw, dogId, onClose, onShop }) {
       <TopBar title={dogName(t, dogId)} onBack={onClose} back="‹" />
       <div style={{ flex: 1, overflowY: 'auto', padding: '0 16px calc(var(--safe-bottom) + 24px)' }}>
         <div style={{ marginTop: 6 }}>
-          <ColorStage rarity={dog.rarity} height={280} onTap={() => setJump((k) => k + 1)} onTrick={() => { setTrick((k) => k + 1); update((s) => bumpMission(s, 'trick')); }}>
+          <ColorStage rarity={dog.rarity} height={280} onTap={() => setJump((k) => k + 1)} onTrick={() => setTrick((k) => k + 1)}>
             <Dog2D dogId={dogId} worn={worn} trickKey={trick} happyKey={jump} />
           </ColorStage>
         </div>
