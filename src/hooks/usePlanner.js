@@ -13,7 +13,7 @@ import { requestAIRescue } from '../lib/aiRescue';
 import { WIN_EVENT } from '../lib/premium';
 import { SESSION_DONE_EVENT } from '../lib/streakRewards';
 import { TASK_DONE_EVENT } from '../lib/pugWorld/events';
-import { showAdded, taskItem } from '../lib/addedFx';
+import { showAdded, taskItem, examItem } from '../lib/addedFx';
 import { PLAN_DONE_EVENT, DAY_DONE_EVENT } from '../lib/pugWorld/events';
 
 // The only slice of usePlanner's state that survives a reload / syncs across
@@ -1070,7 +1070,7 @@ export function usePlanner(defaults, activities, recurringActivities, persisted,
         subject: state.subject, title: state.nameValue.trim(), daysUntil: daysUntilFromISODate(state.examDate),
         grade: state.goal, importance: 'Średni', studyMinutes: 120,
       });
-      update({ deadlineOnlySaved: true });
+      showExamAdded(0);
       return;
     }
     deadlineGenerate();
@@ -1146,7 +1146,18 @@ export function usePlanner(defaults, activities, recurringActivities, persisted,
       subject: state.subject, title: state.nameValue.trim(), daysUntil: daysUntilFromISODate(state.examDate),
       grade: state.goal, importance: 'Średni', studyMinutes: 120,
     });
-    update({ onlyDeadlineAsk: false, screen: 'deadline', deadlineOnlySaved: true });
+    update({ onlyDeadlineAsk: false });
+    showExamAdded(0);
+  }
+  // The "Added!" stamp for the exam just saved from the form (with its prep
+  // sessions, if any); its chest is "exam" or, with a plan, "prep". Then
+  // back home with a fresh form.
+  function showExamAdded(sessions) {
+    const daysUntil = daysUntilFromISODate(state.examDate) ?? 0;
+    showAdded([examItem({ subject: state.subject, title: state.nameValue.trim(), day: NUM_TODAY + daysUntil, sessions })], {
+      earn: { kind: sessions ? 'prep' : 'exam', daysUntil },
+      onDone: goHomeDeadline,
+    });
   }
   // The prep plan's own sessions become the thing exam progress is tracked
   // against (see toggleExamSession/examProgressMinutes) — each one carries
@@ -1195,7 +1206,7 @@ export function usePlanner(defaults, activities, recurringActivities, persisted,
       });
       return { examSessions: { ...s.examSessions, [id]: sessions }, taskDefs, tasks, startOverride };
     });
-    update({ prepSaved: true });
+    showExamAdded(sessions.length);
   }
 
   // ---- day summary ----

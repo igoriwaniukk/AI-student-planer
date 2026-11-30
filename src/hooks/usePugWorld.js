@@ -2,12 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { KEYS, STORAGE_CHANGED_EVENT } from '../lib/store';
 import { localDateKey } from '../lib/plannerLogic';
 import { SESSION_DONE_EVENT } from '../lib/streakRewards';
-import { PLAN_DONE_EVENT, DAY_DONE_EVENT, PUG_OPEN_EVENT, PUG_PREVIEW_EVENT, TASK_DONE_EVENT, pugPreviewOn } from '../lib/pugWorld/events';
-import { EMPTY, normalize, ensureDay, chestId, onSession, onTaskDone, onPlan, onDayFinished, onStreak, onPremiumDay, monthlyFor } from '../lib/pugWorld/logic';
+import { PLAN_DONE_EVENT, DAY_DONE_EVENT, PUG_OPEN_EVENT, PUG_PREVIEW_EVENT, pugPreviewOn } from '../lib/pugWorld/events';
+import { EMPTY, normalize, ensureDay, chestId, onSession, onPlan, onPlanning, onDayFinished, onStreak, onPremiumDay } from '../lib/pugWorld/logic';
 
 // Owns Pug World's state (KEYS.pugWorld, synced like the rest). Mounted once
-// in MainApp. Studying feeds the game: a finished session, an approved plan,
-// a finished day, streak milestones and (Premium) a daily bonus chest.
+// in MainApp. Studying and planning feed the game: a finished session, an
+// approved plan, an added exam / prep plan (earn), a finished day, streak
+// milestones and (Premium) a daily bonus chest.
 // While the game is hidden (no preview on this device) nothing is collected.
 export function usePugWorld({ streak, isPremium, freezeRoom = true, addFreeze, onOpenRequest }) {
   // Saved only once there's something to save (not via useLocalStorage,
@@ -32,7 +33,6 @@ export function usePugWorld({ streak, isPremium, freezeRoom = true, addFreeze, o
   const openRequest = useRef(onOpenRequest);
   useEffect(() => { openRequest.current = onOpenRequest; });
   const [toast, setToast] = useState(null);
-  const sessionPending = useRef(false);
   const update = useCallback((fn) => setStored((s) => fn(normalize(s || EMPTY))), [setStored]);
 
   useEffect(() => {
@@ -51,28 +51,24 @@ export function usePugWorld({ streak, isPremium, freezeRoom = true, addFreeze, o
 
   useEffect(() => {
     if (!enabled) return undefined;
-    const session = (e) => {
+    const session = () => {
       const id = chestId();
-      sessionPending.current = true;
-      update((s) => onSession(s, id, localDateKey().slice(0, 7), e?.detail?.minutes || 0));
+      update((s) => onSession(s, id, localDateKey()));
       setToast({ at: Date.now(), chest: id });
     };
-    const task = (e) => { if (e?.detail?.key) update((s) => onTaskDone(s, e.detail.key)); };
     const plan = () => update((s) => onPlan(s, localDateKey()));
     const day = () => update((s) => onDayFinished(s, localDateKey()));
     window.addEventListener(SESSION_DONE_EVENT, session);
-    window.addEventListener(TASK_DONE_EVENT, task);
     window.addEventListener(PLAN_DONE_EVENT, plan);
     window.addEventListener(DAY_DONE_EVENT, day);
     return () => {
       window.removeEventListener(SESSION_DONE_EVENT, session);
-      window.removeEventListener(TASK_DONE_EVENT, task);
       window.removeEventListener(PLAN_DONE_EVENT, plan);
       window.removeEventListener(DAY_DONE_EVENT, day);
     };
   }, [enabled, update]);
 
-  // New day: today's missions and shop. Streak milestones and the Premium
+  // New day: today's shop. Streak milestones and the Premium
   // bonus are given once each (logic.js remembers what was rewarded).
   const today = localDateKey();
   // (A state update in an effect on purpose: these follow the date, the
@@ -139,31 +135,25 @@ export function usePugWorld({ streak, isPremium, freezeRoom = true, addFreeze, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, started]);
 
-  // The mission progress screen (MissionProgress): after every finished
-  // session, and whenever a mission gets finished, today's missions before
-  // → after (and the monthly challenge after a session). Shown before the
-  // chests it earned open.
-  const [progress, setProgress] = useState(null);
-  const prevMissions = useRef(null);
-  const month = today.slice(0, 7);
-  const monthSessions = monthlyFor(state, month).sessions;
-  const missionsKey = state.missions.date + ':' + JSON.stringify(state.missions.counts) + ':' + (state.missions.items || []).map((m) => m.id + (m.done ? '1' : '0')).join(',') + ':' + monthSessions;
-  useEffect(() => {
-    const prev = prevMissions.current;
-    const cur = { date: state.missions.date, counts: state.missions.counts, items: state.missions.items || [], monthly: monthSessions, month };
-    prevMissions.current = cur;
-    const fromSession = sessionPending.current;
-    sessionPending.current = false;
-    if (!prev || !enabled || !started || prev.date !== cur.date || !cur.items.length) return;
-    const newly = cur.items.some((m) => m.done && !prev.items.find((p) => p.id === m.id)?.done);
-    if (!fromSession && !newly) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setProgress((p) => (p ? { ...p, to: cur, session: p.session || fromSession } : { at: Date.now(), from: prev, to: cur, session: fromSession }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [missionsKey]);
+  // The "Added!" stamp screen holds earned chests back while it shows
+  // (they open one after another once it closes).
+  const [hold, setHold] = useState(0);
+  // Adding an exam / making a prep plan: the chest (or coins) it earns,
+  // given right away and returned so the stamp screen can show it.
+  const latest = useRef(state);
+  useEffect(() => { latest.current = state; });
+  const earn = (kind, daysUntil) => {
+    if (!enabled || !started) return null;
+    const id = chestId();
+    const r = onPlanning(latest.current, localDateKey(), kind, daysUntil, id);
+    if (!r.reward) return null;
+    latest.current = r.state;
+    update((s) => onPlanning(s, localDateKey(), kind, daysUntil, id).state);
+    return r.reward;
+  };
 
   // Coin animation (RewardFx) for coins gained outside a chest (daily
-  // reward, an approved plan…), not while a chest or the progress screen
+  // reward, an approved plan…), not while a chest or the "Added!" screen
   // is showing (they show their own rewards).
   const [fx, setFx] = useState(null);
   const prevCoins = useRef(null);
@@ -171,8 +161,8 @@ export function usePugWorld({ streak, isPremium, freezeRoom = true, addFreeze, o
     const prev = prevCoins.current;
     prevCoins.current = state.coins;
     if (prev == null || !enabled || !started) return;
-    const hold = busy > 0 || !!toast || queue.length > 0 || !!showingChest || !!progress || sessionPending.current;
-    const coins = hold ? 0 : Math.max(0, state.coins - prev);
+    const held = busy > 0 || !!toast || queue.length > 0 || !!showingChest || hold > 0;
+    const coins = held ? 0 : Math.max(0, state.coins - prev);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (coins > 0) setFx({ at: Date.now(), coins });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -190,8 +180,9 @@ export function usePugWorld({ streak, isPremium, freezeRoom = true, addFreeze, o
     setShowingChest,
     fx,
     clearFx: () => setFx(null),
-    progress,
-    clearProgress: () => setProgress(null),
+    hold,
+    holdChests: (d) => setHold((h) => Math.max(0, h + d)),
+    earn,
     freezeRoom,
     addFreeze: () => addFreeze?.(),
     update,

@@ -4,14 +4,15 @@ import { hm, pluralForm } from './plannerLogic';
 
 // "Added!" — the stamp screen (src/components/AddedStamp.jsx) shown after a
 // task, an exam or a weekly activity gets added, by hand or by AI Pulgo.
-// Anything can ask for it with showAdded(items); each item is
-// { kind: 'task' | 'todo' | 'exam' | 'week', title, sub }.
+// Anything can ask for it with showAdded(items, { onDone, earn }); each
+// item is { kind: 'task' | 'todo' | 'exam' | 'week', title, sub }; `earn`
+// ({ kind: 'exam' | 'prep', daysUntil }) gives its dog-game chest.
 export const ADDED_EVENT = 'pulgo-added';
 
 export function showAdded(items, opts = {}) {
   const list = (items || []).filter(Boolean);
   if (!list.length || typeof window === 'undefined') return;
-  window.dispatchEvent(new CustomEvent(ADDED_EVENT, { detail: { items: list, onDone: opts.onDone } }));
+  window.dispatchEvent(new CustomEvent(ADDED_EVENT, { detail: { items: list, onDone: opts.onDone, earn: opts.earn } }));
 }
 
 const tr = (key, vars) => translate(getCurrentLang(), key, vars);

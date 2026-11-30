@@ -54,3 +54,7 @@ export function missedDaysToFreeze(studyHistory, freezes, today = new Date()) {
 export function newMilestones(badges, best) {
   return STREAK_MILESTONES.filter((m) => m <= best && !(badges || []).includes(m));
 }
+
+// Opens the streak screen (src/components/StreakScreen.jsx) from anywhere.
+export const OPEN_STREAK_EVENT = 'pulgo-open-streak';
+export const openStreak = () => window.dispatchEvent(new Event(OPEN_STREAK_EVENT));

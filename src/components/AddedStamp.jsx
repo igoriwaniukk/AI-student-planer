@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLang } from '../lib/useLang';
 import { ADDED_EVENT } from '../lib/addedFx';
 import { isNativeApp, postToApp } from '../lib/nativeBridge';
@@ -6,13 +6,17 @@ import { pluralForm } from '../lib/plannerLogic';
 import { AppShellPortal } from './ui';
 import { PugLive } from './PugMascot';
 import { Chunky } from './pugWorld/bits';
+import ChestIcon from './pugWorld/Chest';
+import { CoinIcon } from './pugWorld/icons';
 
 // "Added!" (option C, "Pulgo stamps it"): after something gets added.
 // One thing: its card flips in, a green ADDED stamp slams onto it and
 // Pulgo says he'll plan time for it. Several (AI Pulgo added them from
 // one message): the cards land on a pile one by one, then one big
 // "ADDED ×N" stamp. Colours match the + screen: purple task, orange
-// exam, teal weekly activity.
+// exam, teal weekly activity. Adding an exam / making a prep plan also
+// earns a chest (see EARN in pugWorld/logic.js): it drops in under the
+// stamp, and "Open chest" opens it once this screen closes.
 const KIND = {
   task: { bg: '#7c5cff', edge: '#5b3ee0', text: '#fff', emoji: '📝' },
   todo: { bg: '#7c5cff', edge: '#5b3ee0', text: '#fff', emoji: '✅' },
@@ -27,24 +31,36 @@ const KEYFRAMES = `
 @keyframes adStamp{0%{opacity:0;transform:scale(2.6) rotate(24deg)}60%{opacity:1;transform:scale(.92) rotate(12deg)}100%{opacity:1;transform:scale(1) rotate(14deg)}}
 @keyframes adThud{0%,100%{transform:none}30%{transform:translateY(5px) scale(.985)}}
 @keyframes adUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes adChest{0%{opacity:0;transform:translateY(-60px) scale(.6)}60%{opacity:1;transform:translateY(6px) scale(1.12)}80%{transform:translateY(-3px) scale(.96)}100%{opacity:1;transform:none}}
+@keyframes adGlow{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:.9;transform:scale(1.12)}}
 `;
 const MAX_PILE = 5;
 
-// Listens for showAdded() and shows one stamp screen at a time.
-export function AddedStampHost({ onSeeWeek }) {
+// Listens for showAdded() and shows one stamp screen at a time. With the
+// dog game, `earn` ({ kind, daysUntil }) gives its chest right away (held
+// back from opening until the screen closes).
+export function AddedStampHost({ pw, onSeeWeek }) {
   const [queue, setQueue] = useState([]);
+  const pwRef = useRef(pw);
+  useEffect(() => { pwRef.current = pw; });
   useEffect(() => {
-    const on = (e) => setQueue((q) => q.concat({ ...e.detail, at: Date.now() + Math.random() }));
+    const on = (e) => {
+      const d = e.detail || {};
+      const p = pwRef.current;
+      p?.holdChests?.(1);
+      const reward = d.earn && p?.earn ? p.earn(d.earn.kind, d.earn.daysUntil) : null;
+      setQueue((q) => q.concat({ ...d, reward, at: Date.now() + Math.random() }));
+    };
     window.addEventListener(ADDED_EVENT, on);
     return () => window.removeEventListener(ADDED_EVENT, on);
   }, []);
   const cur = queue[0];
   if (!cur) return null;
-  const done = () => { setQueue((q) => q.slice(1)); cur.onDone?.(); };
-  return <AddedStamp key={cur.at} items={cur.items} onDone={done} onSeeWeek={onSeeWeek ? () => { done(); onSeeWeek(); } : undefined} />;
+  const done = () => { setQueue((q) => q.slice(1)); pwRef.current?.holdChests?.(-1); cur.onDone?.(); };
+  return <AddedStamp key={cur.at} items={cur.items} reward={cur.reward} onDone={done} onSeeWeek={onSeeWeek ? () => { done(); onSeeWeek(); } : undefined} />;
 }
 
-export default function AddedStamp({ items, onDone, onSeeWeek }) {
+export default function AddedStamp({ items, reward, onDone, onSeeWeek }) {
   const { t } = useLang();
   const many = items.length > 1;
   const shown = items.slice(0, MAX_PILE);
@@ -85,14 +101,34 @@ export default function AddedStamp({ items, onDone, onSeeWeek }) {
           </div>
         )}
 
-        <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: many ? 26 : 40, animation: `adUp .45s ${after}ms ease-out both` }}>
-          <PugLive size={many ? 76 : 92} style={{ boxShadow: '0 0 0 3px #8b6dff' }} />
-          <div style={{ marginTop: 14, fontSize: 16, fontWeight: 800, color: '#c9baff', textAlign: 'center', lineHeight: 1.35 }}>{many ? t('added.sayMany') : say}</div>
-        </div>
+        {reward?.chest ? (
+          <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 14, alignSelf: 'center', marginTop: many ? 24 : 36, padding: '10px 18px 10px 12px', borderRadius: 22, background: '#17141f', border: '2px solid #2a2638', boxShadow: '0 4px 0 #0f0e17', animation: `adUp .4s ${after}ms ease-out both` }}>
+            <div style={{ position: 'relative', width: 64, height: 64, flex: 'none' }}>
+              <div style={{ position: 'absolute', inset: -10, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,216,77,.55), transparent 65%)', animation: `adGlow 1.8s ${after + 400}ms ease-in-out infinite both` }} />
+              <div style={{ position: 'relative', animation: `adChest .6s ${after + 150}ms cubic-bezier(.3,1.3,.5,1) both` }}><ChestIcon type={reward.chest} size={64} glow={false} /></div>
+            </div>
+            <div>
+              <div style={{ fontSize: 16.5, fontWeight: 900 }}>{t('added.chest')}</div>
+              <div style={{ fontSize: 12.5, fontWeight: 750, color: '#a3a3b3', marginTop: 2 }}>{t('earn.chest.' + reward.chest)}</div>
+            </div>
+          </div>
+        ) : (
+          <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: many ? 26 : 40, animation: `adUp .45s ${after}ms ease-out both` }}>
+            <PugLive size={many ? 76 : 92} style={{ boxShadow: '0 0 0 3px #8b6dff' }} />
+            <div style={{ marginTop: 14, fontSize: 16, fontWeight: 800, color: '#c9baff', textAlign: 'center', lineHeight: 1.35 }}>{many ? t('added.sayMany') : say}</div>
+            {reward?.coins > 0 && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 12, fontSize: 14, fontWeight: 800, color: '#ffd84d' }}>
+                <CoinIcon size={18} />+{reward.coins}<span style={{ color: '#8a8a99', fontWeight: 700 }}> · {t('added.coinsNote')}</span>
+              </div>
+            )}
+          </div>
+        )}
 
         <div style={{ flex: 1, minHeight: 24 }} />
         <div style={{ position: 'relative', animation: `adUp .4s ${after + 150}ms ease-out both` }}>
-          {many && onSeeWeek ? (
+          {reward?.chest ? (
+            <Chunky pal={PURPLE} style={{ height: 54 }} onClick={onDone}>{t('pw.mp.open')}</Chunky>
+          ) : many && onSeeWeek ? (
             <>
               <Chunky pal={PURPLE} style={{ height: 54 }} onClick={onSeeWeek}>{t('added.seeWeek')}</Chunky>
               <div onClick={onDone} style={{ textAlign: 'center', fontSize: 14.5, fontWeight: 800, color: '#a3a3b3', padding: '14px 0 2px', cursor: 'pointer' }}>{t('added.continue')}</div>

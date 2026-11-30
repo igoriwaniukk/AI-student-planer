@@ -4,18 +4,17 @@ import { DOGS, DOG_BY_ID, BREED_IDS, RARITIES, OUTFITS, OUTFIT_BY_ID, OUTFIT_SET
 // is one object kept under KEYS.pugWorld (see hooks/usePugWorld.js):
 //   dogs: { [dogId]: { copies, level } }   favorite, coins
 //   chests: [{ id, type, from }]           outfits: { owned: [], worn: { [dogId]: { head, face, neck } } }
-//   calendar: { day, last }                missions: { date, items: [{ id, done }], counts, bonus, seen }
-//   shop: { date, bought: [] }             sets: [breed]   rewarded: { streaks: [], days: [] }
-//   monthly: { month, sessions, done }     homes: { [dogId]: [place] } | null (= never chosen)
+//   shop: { date, bought: [] }             sets: [breed]   rewarded: { streaks: [], days: [], plan }
+//   earn: { date, got: [] }                homes: { [dogId]: [place] } | null (= never chosen)
+// (Saved games may still hold `missions`, `calendar` and `monthly` from
+// before Nov 30, 2026 — no longer used.)
 
 export const EMPTY = {
   v: 1, dogs: {}, favorite: null, coins: 0, chests: [],
   outfits: { owned: [], worn: {} },
-  calendar: { day: 0, last: null },
-  missions: { date: null, items: [], counts: {}, bonus: false },
   shop: { date: null, bought: [] },
   sets: [], rewarded: { streaks: [], days: [], premium: null, plan: null },
-  monthly: { month: null, sessions: 0, done: false },
+  earn: { date: null, got: [] },
   homes: null,
 };
 export function normalize(s) {
@@ -26,12 +25,10 @@ export function normalize(s) {
     chests: Array.isArray(x.chests) ? x.chests : [],
     coins: Number.isFinite(x.coins) ? Math.max(0, Math.floor(x.coins)) : 0,
     outfits: { owned: Array.isArray(x.outfits?.owned) ? x.outfits.owned : [], worn: x.outfits?.worn || {} },
-    calendar: { ...EMPTY.calendar, ...(x.calendar || {}) },
-    missions: { ...EMPTY.missions, ...(x.missions || {}) },
     shop: { ...EMPTY.shop, ...(x.shop || {}) },
     sets: Array.isArray(x.sets) ? x.sets : [],
     rewarded: { ...EMPTY.rewarded, ...(x.rewarded || {}) },
-    monthly: { ...EMPTY.monthly, ...(x.monthly || {}) },
+    earn: { date: x.earn?.date || null, got: Array.isArray(x.earn?.got) ? x.earn.got : [] },
     homes: x.homes && typeof x.homes === 'object' && !Array.isArray(x.homes) ? x.homes : null,
   };
 }
@@ -130,7 +127,6 @@ export function openChest(state, chestIdOrType, rng = Math.random, { freezeRoom 
     outfit = pick(missing, rng).id;
     next = { ...next, outfits: { ...next.outfits, owned: next.outfits.owned.concat(outfit) } };
   }
-  next = bumpMission(next, 'chest');
   const set = dog ? completedSets(next).find((b) => !next.sets.includes(b)) : null;
   if (set) next = { ...next, sets: next.sets.concat(set), chests: next.chests.concat({ id: chestId(), type: 'gold', from: 'set' }), coins: next.coins + 200 };
   return { state: next, chest, kind, dog, rarity, result: added.result, level: added.level, spareCoins: added.coins || 0, coins, outfit, freeze: kind === 'freeze', set: set || null };
@@ -188,72 +184,15 @@ export function completedSets(state) {
   return BREED_IDS.filter((b) => breedDogs(b).every((x) => s.dogs[x.id]));
 }
 
-// ---------- daily: missions, calendar, shop ----------
+// ---------- daily: shop ----------
 function seeded(str) {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 }
-// id → [event that counts, how many]. 'minutes' counts minutes studied;
-// 'task' = a study session finished or a to-do ticked off (each once a day).
-export const MISSIONS = {
-  session: ['session', 1], session2: ['session', 2], min30: ['minutes', 30], min45: ['minutes', 45],
-  chest: ['chest', 1], chest2: ['chest', 2], dress: ['dress', 1], plan: ['plan', 1], trick: ['trick', 1], album: ['album', 1],
-  task: ['task', 1], task3: ['task', 3],
-};
-// Every finished mission gives a small chest (all 3: a silver one on top).
-export const MISSION_CHEST = 'small';
-export function missionsFor(date) {
-  const rng = seeded('m' + date);
-  const studyPool = ['session', 'session2', 'min30', 'min45'];
-  const study = studyPool[Math.floor(rng() * studyPool.length)];
-  const pool = ['chest', 'chest2', 'dress', 'plan', 'trick', 'album', 'task', 'task3'];
-  const a = pool.splice(Math.floor(rng() * pool.length), 1)[0];
-  const others = pool.filter((p) => MISSIONS[p][0] !== MISSIONS[a][0]);
-  const b = others[Math.floor(rng() * others.length)];
-  return [study, a, b];
-}
 export function ensureDay(state, date) {
   const s = normalize(state);
-  let next = s;
-  if (s.missions.date !== date) next = { ...next, missions: { date, items: missionsFor(date).map((id) => ({ id, done: false })), counts: {}, bonus: false, seen: [] } };
-  if (s.shop.date !== date) next = { ...next, shop: { date, bought: [] } };
-  return next;
-}
-// Counts an event (session, minutes, task, chest, dress, plan, trick, album)
-// towards today's missions: a small chest per finished mission, a silver
-// one for all 3. `amount` = how much it counts (minutes); `key`, when given,
-// counts only once a day (the same to-do ticked, unticked and ticked again).
-export function bumpMission(state, event, amount = 1, key = null) {
-  const s = normalize(state);
-  if (!s.missions.date || !(amount > 0)) return s;
-  const seen = s.missions.seen || [];
-  if (key != null && seen.includes(key)) return s;
-  const counts = { ...s.missions.counts, [event]: (s.missions.counts[event] || 0) + amount };
-  const won = [];
-  const items = s.missions.items.map((m) => {
-    const [ev, n] = MISSIONS[m.id] || [];
-    if (!m.done && ev === event && counts[event] >= n) { won.push(m.id); return { ...m, done: true }; }
-    return m;
-  });
-  let next = { ...s, missions: { ...s.missions, counts, items, ...(key != null ? { seen: seen.concat(key) } : {}) } };
-  won.forEach(() => { next = addChest(next, MISSION_CHEST, 'mission'); });
-  if (!next.missions.bonus && items.length && items.every((m) => m.done)) {
-    next = { ...next, missions: { ...next.missions, bonus: true }, chests: next.chests.concat({ id: chestId(), type: 'silver', from: 'missions' }) };
-  }
-  return next;
-}
-
-export const CALENDAR = [{ coins: 20 }, { chest: 'small' }, { coins: 40 }, { chest: 'small' }, { coins: 60 }, { chest: 'silver' }, { chest: 'gold' }];
-export function canClaimCalendar(state, date) { return normalize(state).calendar.last !== date; }
-// Missing a day never resets the calendar — it just waits for the next claim.
-export function claimCalendar(state, date) {
-  const s = normalize(state);
-  if (s.calendar.last === date) return { state: s, reward: null };
-  const reward = CALENDAR[s.calendar.day % 7];
-  let next = { ...s, calendar: { day: s.calendar.day + 1, last: date } };
-  next = reward.chest ? addChest(next, reward.chest, 'calendar') : { ...next, coins: next.coins + reward.coins };
-  return { state: next, reward };
+  return s.shop.date !== date ? { ...s, shop: { date, bought: [] } } : s;
 }
 
 // Today's shop: 4 outfits (not owned yet when possible), one at half price.
@@ -309,7 +248,7 @@ export function wearSet(state, dogId, setId) {
   if (!set || !s.dogs[dogId] || !set.parts.every((p) => s.outfits.owned.includes(p))) return s;
   const worn = { ...(s.outfits.worn[dogId] || {}) };
   set.parts.forEach((p) => { worn[OUTFIT_BY_ID[p].slot] = p; });
-  return bumpMission({ ...s, outfits: { ...s.outfits, worn: { ...s.outfits.worn, [dogId]: worn } } }, 'dress');
+  return { ...s, outfits: { ...s.outfits, worn: { ...s.outfits.worn, [dogId]: worn } } };
 }
 
 // Puts an outfit on a dog (or takes it off when it's already worn).
@@ -319,55 +258,58 @@ export function toggleOutfit(state, dogId, outfitId) {
   if (!o || !s.outfits.owned.includes(outfitId) || !s.dogs[dogId]) return s;
   const worn = { ...(s.outfits.worn[dogId] || {}) };
   if (worn[o.slot] === outfitId) delete worn[o.slot]; else worn[o.slot] = outfitId;
-  return bumpMission({ ...s, outfits: { ...s.outfits, worn: { ...s.outfits.worn, [dogId]: worn } } }, 'dress');
+  return { ...s, outfits: { ...s.outfits, worn: { ...s.outfits.worn, [dogId]: worn } } };
 }
 
-// ---------- rewards from studying ----------
+// ---------- rewards from studying and planning ----------
 export const SESSION_COINS = 20;
-export const PLAN_COINS = 15;
 export const DAY_COINS = 30;
 export const STREAK_CHESTS = [3, 7, 14, 30, 50, 100];
 
-// `id`: the new chest's id, so the app can open exactly that one;
-// `month` ('2026-11'): counts towards the monthly challenge.
-export function onSession(state, id, month, minutes = 0) {
-  let s = bumpMission(addCoins(addChest(state, 'small', 'session', id), SESSION_COINS), 'session');
-  s = bumpMission(bumpMission(s, 'minutes', Math.round(minutes) || 0), 'task', 1, 'session:' + id);
-  return month ? countMonthly(s, month) : s;
+// "Earn chests today" (the Earn chests page): planning gives chests.
+// Each kind once a day — a second exam the same day gives a few coins
+// instead, so adding fake exams can't farm chests. An exam counts only when
+// it's at least a day away. A prep plan (which adds its exam) gives the
+// silver chest and ticks both. A study session always gives its own chest.
+export const EARN = [
+  { id: 'exam', chest: 'small' },
+  { id: 'prep', chest: 'silver' },
+  { id: 'plan', chest: 'small' },
+  { id: 'session', chest: 'small' },
+];
+export const EARN_REPEAT_COINS = 10;
+export function earnedToday(state, date) {
+  const e = normalize(state).earn;
+  return e.date === date ? e.got : [];
 }
-// A to-do ticked off (counted once a day per to-do).
-export function onTaskDone(state, key) {
-  return bumpMission(state, 'task', 1, 'todo:' + key);
+function markEarned(s, date, ids) {
+  const got = earnedToday(s, date);
+  return { ...s, earn: { date, got: [...new Set(got.concat(ids))] } };
+}
+// Adding an exam ('exam') or making a prep plan ('prep'). Returns the new
+// state and what it gave: { chest: type, id } / { coins } / null.
+export function onPlanning(state, date, kind, daysUntil, id = chestId()) {
+  const s = normalize(state);
+  const rule = EARN.find((x) => x.id === kind);
+  if (!rule || !(daysUntil >= 1)) return { state: s, reward: null };
+  if (earnedToday(s, date).includes(kind)) {
+    const next = addCoins(s, EARN_REPEAT_COINS);
+    return { state: next, reward: { coins: next.coins - s.coins } };
+  }
+  const next = markEarned(addChest(s, rule.chest, kind, id), date, kind === 'prep' ? ['prep', 'exam'] : [kind]);
+  return { state: next, reward: { chest: rule.chest, id } };
 }
 
-// ---------- monthly challenge ----------
-// Finish MONTHLY_TARGET study sessions in a calendar month, with a chest on
-// the way at each milestone (the last one: an epic chest and MONTHLY_COINS
-// coins), once a month.
-export const MONTHLY_TARGET = 20;
-export const MONTHLY_COINS = 300;
-export const MONTHLY_MILESTONES = [{ at: 7, chest: 'small' }, { at: 13, chest: 'silver' }, { at: MONTHLY_TARGET, chest: 'epic' }];
-export function monthlyFor(state, month) {
-  const m = normalize(state).monthly;
-  return m.month === month ? m : { month, sessions: 0, done: false };
+// `id`: the new chest's id, so the app can open exactly that one.
+export function onSession(state, id, date) {
+  const s = addCoins(addChest(state, 'small', 'session', id), SESSION_COINS);
+  return date ? markEarned(s, date, ['session']) : s;
 }
-export function countMonthly(state, month) {
-  const s = normalize(state);
-  const m = monthlyFor(s, month);
-  const sessions = m.sessions + 1;
-  let next = { ...s, monthly: { month, sessions, done: m.done } };
-  const mid = MONTHLY_MILESTONES.find((x) => x.at === sessions && x.at < MONTHLY_TARGET);
-  if (mid && !m.done) next = addChest(next, mid.chest, 'monthly');
-  if (!m.done && sessions >= MONTHLY_TARGET) {
-    next = addChest({ ...next, monthly: { month, sessions, done: true }, coins: next.coins + MONTHLY_COINS }, 'epic', 'monthly');
-  }
-  return next;
-}
-// Approving a plan: coins once a day (re-approving can't farm them).
+// Approving a plan: a small chest once a day (re-approving can't farm it).
 export function onPlan(state, date) {
   const s = normalize(state);
-  if (s.rewarded.plan === date) return bumpMission(s, 'plan');
-  return bumpMission(addCoins({ ...s, rewarded: { ...s.rewarded, plan: date } }, PLAN_COINS), 'plan');
+  if (s.rewarded.plan === date) return s;
+  return markEarned(addChest({ ...s, rewarded: { ...s.rewarded, plan: date } }, 'small', 'plan'), date, ['plan']);
 }
 // A finished day gives a silver chest once per date.
 export function onDayFinished(state, date) {

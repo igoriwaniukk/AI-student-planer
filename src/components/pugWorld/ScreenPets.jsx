@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { dogsOn, bumpMission } from '../../lib/pugWorld/logic.js';
+import { dogsOn } from '../../lib/pugWorld/logic.js';
 import { openPugWorld } from '../../lib/pugWorld/events';
 import DogThumb from './DogThumb';
 
@@ -153,7 +153,6 @@ export default function ScreenPets({ pw, place }) {
       const n = (trickN.current = (trickN.current + 1) % TRICKS.length);
       el.animate(TRICKS[n], { duration: 820, easing: 'ease-out' });
     }
-    pw.update((st) => bumpMission(st, 'trick'));
   };
 
   return (
