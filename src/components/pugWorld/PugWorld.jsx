@@ -18,14 +18,14 @@ import ShopReveal from './ShopReveal';
 import { hoursToMidnight } from './missionUtil';
 import DogShowcase, { Places } from './DogShowcase';
 import { dogName } from './names';
-import { Card, RarityPill, Stars, Button, CoinPill, Stage, Chunky, ColorStage } from './bits';
+import { Card, Stars, Button, CoinPill, Stage, Chunky, ColorStage } from './bits';
 import { CHEST_BRIGHT, RARITY_BRIGHT } from './theme';
 
 // The dog collection game. Studying earns chests, chests hold dogs (and
 // coins, outfits, streak freezes).
 const TABS = ['yard', 'album', 'shop', 'friends'];
 const CHEST_ORDER = ['epic', 'gold', 'silver', 'small'];
-const CARD_SLIM = { marginTop: 14, padding: '12px 16px', borderRadius: 20, background: '#151221', border: '1px solid rgba(255,255,255,.07)' };
+const CARD_SLIM = { marginTop: 14, padding: '12px 16px', borderRadius: 20, background: '#141219', border: '1.5px solid #24232f' };
 // Album cards: light, in the rarity's colour (the dogs are stickers).
 const TILE = { common: '#c9d8f5', rare: '#bfe0ff', epic: '#dccbff', legendary: '#ffe7a8' };
 
@@ -78,9 +78,8 @@ export default function PugWorld({ pw, intent, onStudy, onBack }) {
   );
 }
 
-// The page's parts as one calm bar; a white pill slides to the open one,
-// whose icon shows in its colour (dog green, album purple, shop orange,
-// friends blue).
+// The page's parts as one bar: the open one is a white pill with its icon
+// (in its colour) and name; the others are just icons, so it always fits.
 const TAB_ICON = {
   yard: (c) => <><path d="M5 5c-1.6 0-2.6 2-2.4 4.2.2 1.7 1.2 2.6 2.1 2.4L6 9.5C6.4 7.6 6 5 5 5zm14 0c1.6 0 2.6 2 2.4 4.2-.2 1.7-1.2 2.6-2.1 2.4L18 9.5C17.6 7.6 18 5 19 5z" fill={c} opacity=".75" /><path d="M12 5.5c-3.6 0-6 2.6-6 6.4 0 3.9 2.6 6.6 6 6.6s6-2.7 6-6.6c0-3.8-2.4-6.4-6-6.4z" fill={c} /><circle cx="9.6" cy="11" r="1.1" fill="#1b1530" /><circle cx="14.4" cy="11" r="1.1" fill="#1b1530" /><ellipse cx="12" cy="14.2" rx="1.6" ry="1.1" fill="#1b1530" /></>,
   album: (c) => <><rect x="4" y="3" width="16" height="18" rx="3" fill={c} /><rect x="7" y="6" width="4.5" height="5" rx="1.2" fill="#1b1530" opacity=".55" /><rect x="12.5" y="6" width="4.5" height="5" rx="1.2" fill="#1b1530" opacity=".55" /><rect x="7" y="12.5" width="4.5" height="5" rx="1.2" fill="#1b1530" opacity=".55" /><rect x="12.5" y="12.5" width="4.5" height="5" rx="1.2" fill="#fff" opacity=".7" /></>,
@@ -90,16 +89,14 @@ const TAB_ICON = {
 const TAB_COLOR = { yard: '#58cc02', album: '#ce82ff', shop: '#ff9600', friends: '#1cb0f6' };
 function TabBarPill({ tab, onTab }) {
   const { t } = useLang();
-  const i = Math.max(0, TABS.indexOf(tab));
   return (
-    <div style={{ position: 'relative', marginTop: 14, padding: 5, borderRadius: 18, background: '#17141f', display: 'grid', gridTemplateColumns: `repeat(${TABS.length}, 1fr)` }}>
-      <div style={{ position: 'absolute', top: 5, bottom: 5, left: `calc(5px + (100% - 10px) * ${i / TABS.length})`, width: `calc((100% - 10px) / ${TABS.length})`, borderRadius: 14, background: '#fff', boxShadow: '0 3px 0 rgba(0,0,0,.25)', transition: 'left .25s ease' }} />
+    <div style={{ display: 'flex', gap: 6, marginTop: 14, padding: 5, borderRadius: 18, background: '#141219', border: '1.5px solid #24232f' }}>
       {TABS.map((id) => {
         const on = id === tab;
         return (
-          <div key={id} onClick={() => onTab(id)} style={{ position: 'relative', height: 44, minWidth: 0, padding: '0 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, cursor: 'pointer', fontSize: 12.5, fontWeight: 900, color: on ? '#2a2440' : '#9a9aab', transition: 'color .2s' }}>
-            <svg width="19" height="19" viewBox="0 0 24 24" style={{ flex: 'none' }}>{TAB_ICON[id](on ? TAB_COLOR[id] : '#6f6f80')}</svg>
-            <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t(id === 'yard' ? 'pw.tab.dog' : 'pw.tab.' + id)}</span>
+          <div key={id} onClick={() => onTab(id)} aria-label={t(id === 'yard' ? 'pw.tab.dog' : 'pw.tab.' + id)} role="button" style={{ flex: on ? 1 : 'none', width: on ? 'auto' : 50, minWidth: 0, height: 42, borderRadius: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, cursor: 'pointer', background: on ? '#fff' : 'transparent', boxShadow: on ? '0 3px 0 rgba(0,0,0,.25)' : 'none', fontSize: 14, fontWeight: 900, color: '#2a2440' }}>
+            <svg width="21" height="21" viewBox="0 0 24 24" style={{ flex: 'none' }}>{TAB_ICON[id](on ? TAB_COLOR[id] : '#7a7a8c')}</svg>
+            {on && <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t(id === 'yard' ? 'pw.tab.dog' : 'pw.tab.' + id)}</span>}
           </div>
         );
       })}
@@ -151,20 +148,26 @@ function MyDogs({ pw, onOpenChest, onChances, onStudy, onShop, onAlbum }) {
   const owned = Object.keys(state.dogs).length;
   return (
     <>
-      <div style={{ marginTop: 14 }}>
-        <ColorStage rarity={DOG_BY_ID[fav].rarity} onTap={() => setJump((k) => k + 1)} onTrick={doTrick}>
+      {/* one card: the dog on its colour stage (name, stars, power and
+          rarity inside it) and the other dogs of its breed under it */}
+      <div style={{ marginTop: 14, borderRadius: 26, overflow: 'hidden', background: '#141219', border: '1.5px solid #24232f' }}>
+        <ColorStage
+          rarity={DOG_BY_ID[fav].rarity} flat height={300} onTap={() => setJump((k) => k + 1)} onTrick={doTrick}
+          caption={(
+            <>
+              <div style={{ fontSize: 23, fontWeight: 900, lineHeight: 1.15, color: '#fff', textShadow: '0 2px 0 rgba(0,0,0,.18)' }}>{dogName(t, fav)}</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4, fontSize: 12.5, fontWeight: 900, color: '#fff', textShadow: '0 1px 2px rgba(0,0,0,.3)', flexWrap: 'wrap' }}>
+                <Stars level={level} size={13} /><span>· ⚡ {dogPower(fav, level)}</span><span>· {t('pw.rarity.' + DOG_BY_ID[fav].rarity).toUpperCase()}</span>
+              </div>
+            </>
+          )}
+        >
           <Dog2D dogId={fav} worn={state.outfits.worn[fav]} trickKey={trick} happyKey={jump} />
         </ColorStage>
+        <div style={{ padding: '2px 14px 14px' }}>
+          <DogStrip state={state} current={fav} onPick={(id) => update((s) => ({ ...s, favorite: id }))} onAlbum={onAlbum} inCard />
+        </div>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
-        <span style={{ fontSize: 22, fontWeight: 900 }}>{dogName(t, fav)}</span>
-        <RarityPill rarity={DOG_BY_ID[fav].rarity} solid />
-      </div>
-      <div style={{ display: 'flex', justifyContent: 'center', gap: 14, marginTop: 6, fontSize: 13, fontWeight: 700, color: '#c9c9d6', alignItems: 'center' }}>
-        <Stars level={level} size={15} />
-        <span>⚡ {t('pw.power', { n: dogPower(fav, level) })}</span>
-      </div>
-      <DogStrip state={state} current={fav} onPick={(id) => update((s) => ({ ...s, favorite: id }))} onAlbum={onAlbum} />
 
       <Chests state={state} onOpenChest={onOpenChest} onChances={onChances} onStudy={onStudy} />
       <Places state={state} dogId={fav} update={update} />
@@ -188,7 +191,7 @@ function MyDogs({ pw, onOpenChest, onChances, onStudy, onShop, onAlbum }) {
 // The other versions of the same breed in a row under the big dog: tap one
 // you have to make it your favourite; the ones not found yet look like in
 // the album ("?"). "Album ›" switches to another breed.
-function DogStrip({ state, current, onPick, onAlbum }) {
+function DogStrip({ state, current, onPick, onAlbum, inCard = false }) {
   const { t } = useLang();
   const breed = DOG_BY_ID[current]?.breed;
   if (!breed) return null;
@@ -196,11 +199,11 @@ function DogStrip({ state, current, onPick, onAlbum }) {
   const have = all.filter((d) => state.dogs[d.id]).length;
   return (
     <>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '16px 2px 0' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: inCard ? '12px 0 0' : '16px 2px 0' }}>
         <div style={{ fontSize: 13, fontWeight: 700, color: '#d9d9e6' }}>{t('pw.breed.' + breed)} <span style={{ color: '#8a8a99', fontWeight: 600 }}>{have}/{all.length}</span></div>
         <span onClick={onAlbum} style={{ fontSize: 12.5, fontWeight: 650, color: '#a58cff', cursor: 'pointer' }}>{t('pw.tab.album')} ›</span>
       </div>
-      <div style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '6px -16px 0', padding: '4px 16px' }}>
+      <div style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: inCard ? '6px -14px 0' : '6px -16px 0', padding: inCard ? '4px 14px' : '4px 16px' }}>
         {all.map((d) => {
           const own = !!state.dogs[d.id];
           const on = d.id === current;
@@ -216,37 +219,36 @@ function DogStrip({ state, current, onPick, onAlbum }) {
   );
 }
 
-// Chests: one bright tile per kind (small orange, silver blue, gold yellow,
-// epic purple) with how many are waiting; tap a tile to open one. None at
-// all: how to win one.
+// Chests: a row of tiles (swipe when there are many), one per kind you
+// have, on its colour with how many are waiting; tap one to open it. None
+// at all: how to win one.
 function Chests({ state, onOpenChest, onChances, onStudy }) {
   const { t } = useLang();
   const count = (type) => state.chests.filter((c) => c.type === type).length;
   const openType = (ty) => { const c = state.chests.find((x) => x.type === ty); if (c) onOpenChest(c.id); };
+  const kinds = CHEST_ORDER.slice().reverse().filter((ty) => count(ty) > 0);
   return (
     <>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '22px 2px 10px' }}>
-        <div style={{ fontSize: 17, fontWeight: 900 }}>{t('pw.chests')}</div>
-        <span onClick={onChances} style={{ fontSize: 12.5, fontWeight: 700, color: '#a58cff', cursor: 'pointer' }}>{t('pw.chances')}</span>
+        <div style={{ fontSize: 11, fontWeight: 900, letterSpacing: '.1em', color: '#8a8a99' }}>{t('pw.chests').toUpperCase()}{state.chests.length ? ' · ' + state.chests.length : ''}</div>
+        <span onClick={onChances} style={{ fontSize: 12.5, fontWeight: 750, color: '#a58cff', cursor: 'pointer' }}>{t('pw.chances')}</span>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-        {CHEST_ORDER.slice().reverse().map((ty) => {
-          const n = count(ty);
-          const [, base, shade] = CHEST_BRIGHT[ty];
-          return (
-            <div key={ty} onClick={n ? () => openType(ty) : undefined} style={{ borderRadius: 22, padding: '12px 12px 12px', marginBottom: 5, display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: n ? 'pointer' : 'default', ...(n ? { background: `linear-gradient(160deg, ${base}, ${shade})`, boxShadow: `0 5px 0 ${shade}` } : { background: '#1a1825', boxShadow: '0 5px 0 #0f0e17' }) }}>
-              <ChestIcon type={ty} size={96} locked={!n} />
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, alignSelf: 'stretch', marginTop: 6 }}>
-                <span style={{ fontSize: 13.5, fontWeight: 900, color: n ? '#fff' : '#6f6f80', lineHeight: 1.15 }}>{t('pw.chest.' + ty)}</span>
-                <span style={{ flex: 'none', fontSize: 14, fontWeight: 900, padding: '3px 10px', borderRadius: 99, background: n ? 'rgba(255,255,255,.28)' : 'rgba(255,255,255,.05)', color: n ? '#fff' : '#4a4858' }}>×{n}</span>
+      {kinds.length > 0 ? (
+        <div style={{ display: 'flex', gap: 10, overflowX: 'auto', margin: '0 -16px', padding: '0 16px 6px' }}>
+          {kinds.map((ty) => {
+            const n = count(ty);
+            const [, base, shade] = CHEST_BRIGHT[ty];
+            return (
+              <div key={ty} onClick={() => openType(ty)} style={{ position: 'relative', flex: 'none', width: 104, height: 92, borderRadius: 18, display: 'grid', placeItems: 'center', cursor: 'pointer', background: `linear-gradient(160deg, ${base}, ${shade})`, boxShadow: `0 4px 0 ${shade}` }}>
+                <ChestIcon type={ty} size={70} />
+                {n > 1 && <span style={{ position: 'absolute', top: 6, right: 7, fontSize: 12, fontWeight: 900, padding: '1px 7px', borderRadius: 99, background: 'rgba(0,0,0,.28)', color: '#fff' }}>×{n}</span>}
               </div>
-            </div>
-          );
-        })}
-      </div>
-      {!state.chests.length && (
+            );
+          })}
+        </div>
+      ) : (
         <>
-          <div style={{ fontSize: 13, color: '#b9b9c8', textAlign: 'center', margin: '8px 10px 12px', lineHeight: 1.45 }}>{t('pw.noChests')}</div>
+          <div style={{ fontSize: 13, color: '#b9b9c8', textAlign: 'center', margin: '4px 10px 12px', lineHeight: 1.45 }}>{t('pw.noChests')}</div>
           <Chunky onClick={onStudy}>{t('pw.startSession')}</Chunky>
         </>
       )}

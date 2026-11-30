@@ -1,5 +1,5 @@
 // Pug World's shared look.
-export const CARD = { padding: 15, borderRadius: 18, background: 'rgba(255,255,255,.035)', border: '1px solid rgba(255,255,255,.07)' };
+export const CARD = { padding: 15, borderRadius: 20, background: '#141219', border: '1.5px solid #24232f' };
 export const PURPLE = 'linear-gradient(160deg,#8b6dff,#6d4dff)';
 
 // The chests: small (wood), silver, gold, epic (purple).

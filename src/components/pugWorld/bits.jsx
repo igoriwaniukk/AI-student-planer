@@ -145,18 +145,22 @@ export function Chunky({ children, onClick, pal = GREEN, text = '#fff', disabled
 
 // The big dog's stage in its rarity's bright colour (or `pal`), with a
 // yellow Trick button. `onTap`: tapping the stage (the dog jumps).
-export function ColorStage({ rarity, pal, onTap, onTrick, height = 300, children }) {
+// `flat`: no rounded 3D edge (it sits at the top of a card); `caption`:
+// shown at the bottom left (the dog's name…), the dog standing above it.
+export function ColorStage({ rarity, pal, onTap, onTrick, height = 300, flat = false, caption, children }) {
   const { t } = useLang();
   const [light, base, shade] = pal || RARITY_BRIGHT[rarity] || RARITY_BRIGHT.common;
   return (
-    <div onClick={onTap} style={{ position: 'relative', height, borderRadius: 28, overflow: 'hidden', cursor: onTap ? 'pointer' : 'default', background: `radial-gradient(circle at 50% 46%, ${light} 0, ${base} 48%, ${shade} 100%)`, boxShadow: `0 5px 0 ${shade}`, marginBottom: 5 }}>
+    <div onClick={onTap} style={{ position: 'relative', height, borderRadius: flat ? 0 : 28, overflow: 'hidden', cursor: onTap ? 'pointer' : 'default', background: `radial-gradient(circle at 50% ${caption ? 40 : 46}%, ${light} 0, ${base} 48%, ${shade} 100%)`, boxShadow: flat ? 'none' : `0 5px 0 ${shade}`, marginBottom: flat ? 0 : 5 }}>
       {[[8, 12], [86, 18], [14, 76], [84, 72], [48, 7]].map(([x, y], i) => (
         <span key={i} style={{ position: 'absolute', left: x + '%', top: y + '%', color: '#fff', fontSize: 14, opacity: 0.75 }}>✦</span>
       ))}
-      <div style={{ position: 'absolute', left: '50%', bottom: 22, width: 190, height: 22, marginLeft: -95, borderRadius: '50%', background: 'rgba(0,0,0,.16)' }} />
-      <div style={{ position: 'absolute', inset: '6px 40px 8px' }}>{children}</div>
+      <div style={{ position: 'absolute', left: '50%', bottom: caption ? 78 : 22, width: 170, height: 20, marginLeft: -85, borderRadius: '50%', background: 'rgba(0,0,0,.16)' }} />
+      <div style={{ position: 'absolute', inset: caption ? '4px 56px 62px' : '6px 40px 8px' }}>{children}</div>
+      {caption && <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 96, background: 'linear-gradient(transparent, rgba(0,0,0,.26))', pointerEvents: 'none' }} />}
+      {caption && <div style={{ position: 'absolute', left: 16, right: 90, bottom: 14 }}>{caption}</div>}
       {onTrick && (
-        <div onClick={(e) => { e.stopPropagation(); onTrick(); }} style={{ position: 'absolute', right: 14, bottom: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, cursor: 'pointer' }}>
+        <div onClick={(e) => { e.stopPropagation(); onTrick(); }} style={{ position: 'absolute', right: 14, bottom: caption ? 12 : 16, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, cursor: 'pointer' }}>
           <div style={{ width: 56, height: 56, borderRadius: '50%', background: '#ffc800', boxShadow: '0 4px 0 #e5a900', display: 'grid', placeItems: 'center' }}><SparkleIcon size={24} /></div>
           <span style={{ fontSize: 11, fontWeight: 900, color: '#fff', textShadow: '0 1px 2px rgba(0,0,0,.3)' }}>{t('pw.trick')}</span>
         </div>
