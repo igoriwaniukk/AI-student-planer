@@ -419,6 +419,8 @@ export default {
   "quickAdd.activityTitle": "毎週の予定",
   "quickAdd.activityDesc": "毎週くり返すこと。勉強時間はそれを避けて計画されます。",
   "quickAdd.activityExamples": "トレーニング|塾|音楽のレッスン",
+  "quickAdd.examShort": "準備プランを作るよ",
+  "quickAdd.activityShort": "毎週",
   "quickAdd.nameLabel": "名前",
   "quickAdd.daysLabel": "曜日",
   "quickAdd.weekdays": "月〜金",

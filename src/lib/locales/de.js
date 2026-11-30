@@ -419,6 +419,8 @@ export default {
   "quickAdd.activityTitle": "Wöchentliche Aktivität",
   "quickAdd.activityDesc": "Etwas, das sich jede Woche wiederholt. Die Lernzeit wird drumherum geplant.",
   "quickAdd.activityExamples": "Training|Nachhilfe|Musikunterricht",
+  "quickAdd.examShort": "Mit Lernplan",
+  "quickAdd.activityShort": "Jede Woche",
   "quickAdd.nameLabel": "NAME",
   "quickAdd.daysLabel": "WOCHENTAGE",
   "quickAdd.weekdays": "Mo–Fr",

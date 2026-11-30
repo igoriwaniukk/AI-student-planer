@@ -419,6 +419,8 @@ export default {
   "quickAdd.activityTitle": "Attività settimanale",
   "quickAdd.activityDesc": "Qualcosa che si ripete ogni settimana. Lo studio viene pianificato intorno a essa.",
   "quickAdd.activityExamples": "Allenamento|Ripetizioni|Lezione di musica",
+  "quickAdd.examShort": "Con un piano di ripasso",
+  "quickAdd.activityShort": "Ogni settimana",
   "quickAdd.nameLabel": "NOME",
   "quickAdd.daysLabel": "GIORNI DELLA SETTIMANA",
   "quickAdd.weekdays": "Lun–Ven",
