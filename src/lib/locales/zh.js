@@ -419,6 +419,8 @@ export default {
   "quickAdd.activityTitle": "每周活动",
   "quickAdd.activityDesc": "每周都会重复的事情。学习时间会围绕它来安排。",
   "quickAdd.activityExamples": "训练|补习|音乐课",
+  "quickAdd.examShort": "帮你做复习计划",
+  "quickAdd.activityShort": "每周",
   "quickAdd.nameLabel": "名称",
   "quickAdd.daysLabel": "星期几",
   "quickAdd.weekdays": "周一至周五",
