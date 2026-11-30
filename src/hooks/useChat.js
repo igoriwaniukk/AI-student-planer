@@ -24,7 +24,9 @@ export function useChat() {
   const setMessages = (next) => setSaved((prev) => (typeof next === 'function' ? next(Array.isArray(prev) ? prev : []) : next).slice(-KEEP));
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
-  const [action, setAction] = useState(null);
+  // What AI Pulgo proposes to do (one or several tool calls), until the
+  // student confirms or cancels.
+  const [actions, setActions] = useState([]);
 
   async function send(text, context) {
     const trimmed = text.trim();
@@ -59,7 +61,8 @@ export function useChat() {
       if (data.code === 'bad_key') throw new Error(t('chat.badKey'));
       if (!res.ok) throw new Error(data.error || t('chat.serverError'));
       if (data.reply) setMessages(next.concat({ role: 'assistant', content: data.reply }));
-      if (data.action) setAction(data.action);
+      if (Array.isArray(data.actions) && data.actions.length) setActions(data.actions);
+      else if (data.action) setActions([data.action]);
     } catch (err) {
       setError(err.message || t('chat.connectionError'));
     } finally {
@@ -68,7 +71,7 @@ export function useChat() {
   }
 
   function clearAction() {
-    setAction(null);
+    setActions([]);
   }
 
   // "New chat": AI Pulgo forgets the conversation and starts fresh.
@@ -105,5 +108,5 @@ export function useChat() {
     return true;
   }
 
-  return { messages, sending, error, send, action, clearAction, appendAssistantMessage, clearChat, reportMessage };
+  return { messages, sending, error, send, actions, clearAction, appendAssistantMessage, clearChat, reportMessage };
 }

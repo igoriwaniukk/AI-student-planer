@@ -3,6 +3,8 @@ import { NUM_TODAY } from './plannerData';
 
 // Fired to open the AI Pulgo chat from anywhere (e.g. Home's tip card).
 export const OPEN_CHAT_EVENT = 'pulgo-open-chat';
+// Fired to close it (e.g. "See my week" after AI Pulgo added things).
+export const CLOSE_CHAT_EVENT = 'pulgo-close-chat';
 
 // Compact snapshot of the student's plan/goals sent to the AI chat backend
 // with each message, instead of the full app state (keeps the request small

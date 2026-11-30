@@ -3,6 +3,7 @@ import { saveActivityLine } from '../lib/plansView';
 import { useLang } from '../lib/useLang';
 import { PugLive } from './PugMascot';
 import ActivityForm from './ActivityForm';
+import { showAdded, weekItem } from '../lib/addedFx';
 
 // Chunky colour tiles (like the first questions and the dog game): a solid
 // colour with a darker 3D bottom edge.
@@ -49,6 +50,7 @@ export default function QuickAddSheet({ open, onClose, onAddExam, onAddTask, rec
   function addActivity(fields) {
     setRecurringActivities(saveActivityLine(recurringActivities, fields));
     close();
+    showAdded([weekItem(fields)]);
   }
 
   const roundBtn = { width: 40, height: 40, borderRadius: '50%', background: 'rgba(255,255,255,.07)', border: '1px solid rgba(255,255,255,.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#c9c9d6', cursor: 'pointer', flex: 'none' };

@@ -1,9 +1,26 @@
-import { GOALS, IMPORTANCE_OPTIONS, RECUR_DAYS } from '../../src/lib/plannerData.js';
+import { GOALS, IMPORTANCE_OPTIONS, RECUR_DAYS, SUBJECTS } from '../../src/lib/plannerData.js';
 import { anthropic, ANTHROPIC_MODEL, anthropicErrorResponse, NO_KEY_RESPONSE } from './anthropic.js';
 import { aboutMeLines } from './context.js';
 import { langName, detectLang } from './lang.js';
 
 export const CHAT_TOOLS = [
+  {
+    name: 'add_task',
+    description:
+      'Dodaje zadanie do planu ucznia: pracę domową, projekt, prezentację, wypracowanie albo prywatną sprawę do zrobienia (np. zakupy). ' +
+      'Użyj, gdy uczeń prosi o dodanie zadania lub mówi, że ma coś do zrobienia na konkretny dzień. Sprawdzian/kartkówka to add_exam, nie zadanie.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string', description: 'Krótka nazwa zadania w języku ucznia, np. "Math homework" albo "Projekt z biologii".' },
+        subject: { type: 'string', enum: SUBJECTS, description: 'Przedmiot szkolny; "Inny", gdy żaden nie pasuje. Pomiń dla prywatnej sprawy.' },
+        daysUntil: { type: 'integer', description: 'Na kiedy (termin) — za ile dni, liczba całkowita (dziś = 0, jutro = 1).' },
+        durationMinutes: { type: 'integer', description: 'Ile minut nauki zaplanować; gdy uczeń nie poda, oszacuj (zwykle 20–60).' },
+        personal: { type: 'boolean', description: 'true dla prywatnej sprawy (nie szkolnej), np. "kupić prezent".' },
+      },
+      required: ['title', 'daysUntil'],
+    },
+  },
   {
     name: 'add_exam',
     description:
@@ -97,10 +114,13 @@ export function buildChatSystemPrompt(context, lang, replyLang) {
       'dni do sprawdzianu i danych z aplikacji, bez list, nagłówków i emoji, bez pocieszenia i bez pytania na końcu — zakończ mocnym zdaniem. ' +
       'Nie obrażaj ucznia. Odpuść i okaż wsparcie tylko wtedy, gdy widać prawdziwy kryzys (np. myśli o zrobieniu sobie krzywdy). ' +
       'Gdy prosi, żebyś powtórzył lub napisał podany tekst, zrób to.',
-    'Gdy uczeń prosi o dodanie/zmianę sprawdzianu, oznaczenie sesji jako wykonanej, przełożenie sesji na inną ' +
+    'Gdy uczeń prosi o dodanie zadania, dodanie/zmianę sprawdzianu, oznaczenie sesji jako wykonanej, przełożenie sesji na inną ' +
       'godzinę albo dodanie cotygodniowego zajęcia — użyj odpowiedniej funkcji zamiast ' +
       'tylko opisywać to słowami. Aplikacja zawsze poprosi ucznia o potwierdzenie przed zapisaniem zmiany, więc ' +
       'możesz swobodnie proponować konkretne wartości, a nie tylko pytać co zrobić.',
+    'Gdy uczeń w jednej wiadomości wymienia kilka rzeczy do dodania (np. sprawdzian, zadanie i zajęcia), wywołaj funkcję ' +
+      'osobno dla każdej z nich, wszystkie w tej samej odpowiedzi — nie pytaj o każdą po kolei. ' +
+      'Do wywołań dopisz jedno krótkie zdanie, co dodajesz.',
   ];
   if (context) {
     lines.push('--- Dane ucznia ---');
@@ -176,9 +196,10 @@ export async function handleChat({ messages, context, lang }) {
     });
 
     const reply = response.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
-    const toolUse = response.content.find((b) => b.type === 'tool_use');
-    const action = toolUse ? { name: toolUse.name, args: toolUse.input } : null;
-    return { status: 200, body: { reply, action } };
+    // Several things from one message come as several tool calls; `action`
+    // (the first) stays for a page loaded before `actions` existed.
+    const actions = response.content.filter((b) => b.type === 'tool_use').slice(0, 8).map((b) => ({ name: b.name, args: b.input }));
+    return { status: 200, body: { reply, action: actions[0] || null, actions } };
   } catch (err) {
     const { status, error, code } = anthropicErrorResponse(err);
     return { status, body: { error, code } };

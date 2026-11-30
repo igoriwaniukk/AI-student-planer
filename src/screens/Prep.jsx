@@ -1,4 +1,6 @@
-import { BackButton, StickyFooter, PrimaryButton, BottomSheet, OptionRow, ConfirmCard } from '../components/ui';
+import { BackButton, StickyFooter, PrimaryButton, BottomSheet, OptionRow } from '../components/ui';
+import AddedStamp from '../components/AddedStamp';
+import { examItem } from '../lib/addedFx';
 import { VALUE_KEY } from '../lib/i18n';
 import { useLang } from '../lib/useLang';
 import { NUM_TODAY } from '../lib/plannerData';
@@ -156,11 +158,9 @@ export default function Prep({ planner }) {
       )}
 
       {state.prepSaved && (
-        <ConfirmCard
-          title={t('prep.savedTitle')}
-          sub={t('prep.savedSub', { n: SESSIONS.length })}
+        <AddedStamp
+          items={[examItem({ subject: state.subject, title: state.nameValue.trim(), day: NUM_TODAY + (daysUntilFromISODate(state.examDate) ?? 0), sessions: SESSIONS.length })]}
           onDone={goHomeDeadline}
-          buttonLabel={t('sum.backToStart')}
         />
       )}
     </div>

@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { KINDS, SUBJECTS, GOALS, LEVELS, NUM_TODAY } from '../lib/plannerData';
 import { formatMonthDay, daysUntilFromISODate, localDateKey } from '../lib/plannerLogic';
 import { VALUE_KEY } from '../lib/i18n';
-import { BackButton, StickyFooter, Chip, ConfirmCard, Toggle } from '../components/ui';
+import { BackButton, StickyFooter, Chip, Toggle } from '../components/ui';
+import AddedStamp from '../components/AddedStamp';
+import { examItem } from '../lib/addedFx';
 import { Eyebrow, SettingRow, ROW_LINE } from '../components/ListRows';
 import WheelDatePicker from '../components/WheelDatePicker';
 import WheelTimePicker from '../components/WheelTimePicker';
@@ -121,7 +123,7 @@ export default function Deadline({ planner }) {
       </StickyFooter>
 
       {state.deadlineOnlySaved && (
-        <ConfirmCard title={t('dl.savedTitle')} sub={t('dl.savedSub')} onDone={goHomeDeadline} buttonLabel={t('sum.backToStart')} />
+        <AddedStamp items={[examItem({ subject: state.subject, title: state.nameValue.trim(), day: NUM_TODAY + (daysUntilFromISODate(state.examDate) ?? 0) })]} onDone={goHomeDeadline} />
       )}
     </div>
     </>
