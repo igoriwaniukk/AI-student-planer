@@ -12,6 +12,7 @@ const BREED = {
   corgi: { ears: 'big', tail: 'none', blaze: true, cheeks: true, socks: true },
   shiba: { ears: 'pointy', tail: 'fluffcurl', cheeks: true, brows: true, socks: true },
   husky: { ears: 'pointy', tail: 'fluff', huskyFace: true, socks: true },
+  chihuahua: { tail: 'sickle', chi: true },
 };
 const SKIN = {
   gold: { main: 'url(#g-gold)', second: '#fff1c2', dark: '#c48a1e' },
@@ -91,6 +92,29 @@ export function outfitSVG(id, size = 64) {
 }
 export const OUTFIT_IDS = Object.keys(OUTFIT_ART);
 
+// The Chihuahua's own head: huge ears pointing out to the sides (pink
+// inside, light fur), a round head, a white stripe up the forehead, light
+// eyebrows, a white muzzle and chin, big dark eyes, a small black nose and
+// a pink collar with a gold tag (hidden when a neck outfit is worn).
+function chihuahuaHead(C, d, sk, collar) {
+  const p = [];
+  const thin = o.replace('3.6', '2.4');
+  if (collar) p.push(`<path d="M70 134 C84 145 116 145 130 134 L132 147 C116 158 84 158 68 147 Z" fill="#f59ab4"${o}/><rect x="92" y="145" width="16" height="11" rx="2.5" fill="#f5c451"${thin}/><circle cx="100" cy="163" r="5.5" fill="#f5c451"${thin}/>`);
+  p.push(both(`<path d="M54 72 C34 60 16 34 10 8 C40 12 70 30 90 48 Z" fill="${C.main}"${o}/><path d="M57 62 C42 50 30 34 25 20 C46 24 64 36 78 48 Z" fill="${sk ? C.second : '#f4b3aa'}"/><path d="M40 50 L50 46 M46 58 L56 52 M34 40 L43 38" stroke="${C.second}" stroke-width="2.6" stroke-linecap="round" opacity=".9"/>`));
+  p.push(`<path d="M100 34 C142 34 164 62 162 94 C160 122 136 140 100 142 C64 140 40 122 38 94 C36 62 58 34 100 34 Z" fill="${C.main}"${o}/>`);
+  if (d.spots) p.push(`<circle cx="134" cy="62" r="8" fill="${C.dark}"/>`);
+  p.push(`<path d="M100 42 C96 56 95 70 96 82 L104 82 C105 70 104 56 100 42 Z" fill="${C.second}"/>`);
+  p.push(both(`<ellipse cx="76" cy="72" rx="11" ry="6" fill="${C.second}" transform="rotate(-12 76 72)"/>`));
+  p.push(`<path d="M100 80 C110 80 118 92 124 102 C130 112 126 126 116 134 C110 138 104 140 100 140 C96 140 90 138 84 134 C74 126 70 112 76 102 C82 92 90 80 100 80 Z" fill="${C.second}"/>`);
+  const eye = (cx) => `<circle cx="${cx}" cy="92" r="16" fill="#1d130f"/><circle cx="${cx + 5}" cy="86" r="5.4" fill="#fff"/><circle cx="${cx - 4}" cy="98.4" r="2.4" fill="#fff"/>`;
+  p.push(`<g class="pw-eyes">${eye(72)}${eye(128)}</g>`);
+  p.push(both(`<ellipse cx="62" cy="114" rx="8" ry="4.5" fill="#ff8fa6" opacity=".4"/>`));
+  p.push(`<path d="M90 106 Q100 100 110 106 Q108 115 100 117 Q92 115 90 106 Z" fill="#231713"/><ellipse cx="96" cy="105" rx="3.6" ry="1.8" fill="#fff" opacity=".55"/>`);
+  p.push(`<path d="M100 117 L100 122 M91 121 Q95.5 127 100 122 Q104.5 127 109 121" fill="none" stroke="#231713" stroke-width="2.6" stroke-linecap="round"/>`);
+  if (sk?.stars) p.push(`<g fill="#fff">${[[70, 60, 1.8], [128, 70, 1.4], [110, 50, 1.2]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g>`);
+  return p.join('');
+}
+
 let uid = 0;
 // Returns an SVG string. opts: { worn: { head, face, neck, body }, size, book }
 export function dogSVG(dogId, opts = {}) {
@@ -106,46 +130,55 @@ export function dogSVG(dogId, opts = {}) {
     up: `<path d="M136 150 C150 140 160 118 158 100 C157 94 150 94 149 100 C148 116 140 134 132 140 Z" fill="${C.main}"${o}/><ellipse cx="154" cy="98" rx="7" ry="8" fill="${C.second}"${o}/>`,
     thin: `<path d="M136 160 C156 158 170 150 176 136 C178 131 172 129 169 134 C164 144 152 150 136 150 Z" fill="${C.main}"${o}/>`,
     fluff: `<path d="M132 160 C168 162 182 132 172 108 C168 100 158 102 158 110 C160 128 150 142 132 142 Z" fill="${C.main}"${o}/><path d="M170 112 C174 124 170 136 160 144" fill="none" stroke="${C.second}" stroke-width="7" stroke-linecap="round"/>`,
+    sickle: `<path d="M134 158 C160 152 170 128 161 106 C158 100 151 102 152 108 C157 126 149 142 132 146 Z" fill="${C.main}"${o}/>`,
     none: '',
   };
   const body = worn.body && BODY_WEAR[worn.body];
   if (body?.back) p.push(body.back);
   if (B.tail !== 'none') p.push(`<g class="pw-tail">${tails[B.tail]}</g>`);
-  p.push(`<path d="M56 186 C50 150 66 118 100 118 C134 118 150 150 144 186 Z" fill="${C.main}"${o}/>`);
-  p.push(`<path d="M78 186 C74 158 86 136 100 136 C114 136 126 158 122 186 Z" fill="${C.second}"/>`);
+  if (B.chi) {
+    p.push(`<path d="M64 186 C58 152 72 120 100 120 C128 120 142 152 136 186 Z" fill="${C.main}"${o}/>`);
+    p.push(`<path d="M80 186 C76 156 86 128 100 128 C114 128 124 156 120 186 Z" fill="${C.second}"/>`);
+  } else {
+    p.push(`<path d="M56 186 C50 150 66 118 100 118 C134 118 150 150 144 186 Z" fill="${C.main}"${o}/>`);
+    p.push(`<path d="M78 186 C74 158 86 136 100 136 C114 136 126 158 122 186 Z" fill="${C.second}"/>`);
+  }
   if (d.spots) p.push(`<circle cx="70" cy="160" r="7" fill="${C.dark}"/><circle cx="132" cy="150" r="5" fill="${C.dark}"/><circle cx="128" cy="172" r="6" fill="${C.dark}"/>`);
   const paw = B.socks || sk ? C.second : C.main;
   if (body?.front) p.push(body.front);
   p.push(both(`<ellipse cx="80" cy="186" rx="15" ry="10" fill="${paw}"${o}/><path d="M76 182 L76 189 M84 182 L84 189" stroke="${OL}" stroke-width="2" stroke-linecap="round"/>`));
   // An open book held in the front paws (studying with you).
   if (opts.book) p.push(`<path d="M100 160 C88 152 70 152 58 156 L58 192 C70 188 88 188 100 196 C112 188 130 188 142 192 L142 156 C130 152 112 152 100 160 Z" fill="#fff"${o}/><path d="M100 160 L100 196" stroke="${OL}" stroke-width="3"/><path d="M66 166 L92 164 M66 174 L92 172 M66 182 L88 180 M108 164 L134 166 M108 172 L134 174 M108 180 L130 182" stroke="#a58cff" stroke-width="3" stroke-linecap="round"/>`);
-  if (B.ears === 'pointy' || B.ears === 'big') {
-    const big = B.ears === 'big';
-    const outer = big ? 'M42 74 C40 46 44 20 50 10 C66 18 84 32 96 48 Z' : 'M50 68 C48 48 52 28 58 18 C70 26 84 36 92 48 Z';
-    const inner = big ? 'M54 64 C54 46 56 30 58 24 C68 32 78 40 86 50 Z' : 'M60 60 C60 46 62 36 64 30 C72 36 80 42 84 50 Z';
-    p.push(both(`<path d="${outer}" fill="${C.main}"${o}/><path d="${inner}" fill="${sk ? C.second : '#f6b8ae'}"/>`));
+  if (B.chi) p.push(chihuahuaHead(C, d, sk, !(worn.neck && NECK_WEAR[worn.neck])));
+  else {
+    if (B.ears === 'pointy' || B.ears === 'big') {
+      const big = B.ears === 'big';
+      const outer = big ? 'M42 74 C40 46 44 20 50 10 C66 18 84 32 96 48 Z' : 'M50 68 C48 48 52 28 58 18 C70 26 84 36 92 48 Z';
+      const inner = big ? 'M54 64 C54 46 56 30 58 24 C68 32 78 40 86 50 Z' : 'M60 60 C60 46 62 36 64 30 C72 36 80 42 84 50 Z';
+      p.push(both(`<path d="${outer}" fill="${C.main}"${o}/><path d="${inner}" fill="${sk ? C.second : '#f6b8ae'}"/>`));
+    }
+    p.push(`<ellipse cx="100" cy="88" rx="62" ry="53" fill="${C.main}"${o}/>`);
+    if (d.spots) p.push(`<circle cx="134" cy="62" r="8" fill="${C.dark}"/><circle cx="62" cy="70" r="5" fill="${C.dark}"/>`);
+    if (B.huskyFace) p.push(`<path d="M44 92 C50 128 72 141 100 141 C128 141 150 128 156 92 C144 98 128 96 120 82 C112 90 106 98 100 104 C94 98 88 90 80 82 C72 96 56 98 44 92 Z" fill="${C.second}"/><path d="M100 40 C94 56 94 74 100 88 C106 74 106 56 100 40 Z" fill="${C.second}" opacity=".9"/>`);
+    if (B.cheeks) p.push(both(`<ellipse cx="70" cy="114" rx="27" ry="20" fill="${C.second}"/>`));
+    if (B.blaze) p.push(`<path d="M100 44 C93 60 92 82 96 100 L104 100 C108 82 107 60 100 44 Z" fill="${C.second}"/>`);
+    if (B.brows) p.push(both(`<ellipse cx="78" cy="68" rx="7" ry="4.5" fill="${C.second}"/>`));
+    if (B.mask) p.push(both(`<ellipse cx="76" cy="88" rx="17" ry="16" fill="${C.dark}" opacity=".55"/>`) + `<path d="M88 58 Q100 53 112 58 M91 66 Q100 62 109 66" fill="none" stroke="${C.dark}" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>`);
+    p.push(`<ellipse cx="100" cy="${B.longMuzzle ? 114 : 112}" rx="${B.longMuzzle ? 21 : 25}" ry="${B.longMuzzle ? 20 : 17}" fill="${B.mask ? C.dark : C.second}"${o}/>`);
+    p.push(`<path d="M89 102 Q100 96 111 102 Q109 111 100 113 Q91 111 89 102 Z" fill="#231713"/><ellipse cx="96" cy="101" rx="4" ry="2" fill="#fff" opacity=".55"/>`);
+    p.push(`<path d="M93 120 Q100 136 107 120 Z" fill="#ff8fa3"${o}/>`);
+    p.push(`<path d="M100 113 L100 119 M89 117 Q94.5 124 100 119 Q105.5 124 111 117" fill="none" stroke="#231713" stroke-width="2.6" stroke-linecap="round"/>`);
+    const blue = /3fa8ff|9bd8ff/.test(d.colors.eye || '');
+    const eye = blue
+      ? `<ellipse cx="74" cy="88" rx="12" ry="13" fill="${d.colors.eye}"/><ellipse cx="74" cy="89" rx="7" ry="8" fill="#14100e"/><circle cx="78" cy="83" r="4.4" fill="#fff"/><circle cx="70.5" cy="93.5" r="2" fill="#fff"/>`
+      : `<ellipse cx="74" cy="88" rx="12" ry="13" fill="#1d130f"/><circle cx="78" cy="83" r="4.4" fill="#fff"/><circle cx="70.5" cy="93.5" r="2" fill="#fff"/>`;
+    p.push(`<g class="pw-eyes">${both(eye)}</g>`);
+    p.push(both(`<ellipse cx="56" cy="110" rx="9" ry="5" fill="#ff8fa6" opacity=".45"/>`));
+    if (B.ears === 'floppy') p.push(both(`<path d="M50 52 C30 58 24 92 30 120 C34 134 50 132 54 118 C58 100 60 76 62 58 Z" fill="${B.darkEars ? C.dark : C.main}"${o}/>`));
+    if (B.ears === 'folded') p.push(both(`<path d="M50 44 C34 46 26 62 34 80 C42 70 54 64 70 54 C64 46 58 43 50 44 Z" fill="${C.dark}"${o}/>`));
+    if (sk?.stars) p.push(`<g fill="#fff">${[[70, 60, 1.8], [128, 70, 1.4], [110, 50, 1.2], [60, 150, 1.6], [134, 160, 1.3], [88, 172, 1.1], [146, 96, 1.2]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g>`);
+    if (d.skin === 'crystal') p.push(`<path d="M62 60 C70 48 84 42 96 42" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>`);
   }
-  p.push(`<ellipse cx="100" cy="88" rx="62" ry="53" fill="${C.main}"${o}/>`);
-  if (d.spots) p.push(`<circle cx="134" cy="62" r="8" fill="${C.dark}"/><circle cx="62" cy="70" r="5" fill="${C.dark}"/>`);
-  if (B.huskyFace) p.push(`<path d="M44 92 C50 128 72 141 100 141 C128 141 150 128 156 92 C144 98 128 96 120 82 C112 90 106 98 100 104 C94 98 88 90 80 82 C72 96 56 98 44 92 Z" fill="${C.second}"/><path d="M100 40 C94 56 94 74 100 88 C106 74 106 56 100 40 Z" fill="${C.second}" opacity=".9"/>`);
-  if (B.cheeks) p.push(both(`<ellipse cx="70" cy="114" rx="27" ry="20" fill="${C.second}"/>`));
-  if (B.blaze) p.push(`<path d="M100 44 C93 60 92 82 96 100 L104 100 C108 82 107 60 100 44 Z" fill="${C.second}"/>`);
-  if (B.brows) p.push(both(`<ellipse cx="78" cy="68" rx="7" ry="4.5" fill="${C.second}"/>`));
-  if (B.mask) p.push(both(`<ellipse cx="76" cy="88" rx="17" ry="16" fill="${C.dark}" opacity=".55"/>`) + `<path d="M88 58 Q100 53 112 58 M91 66 Q100 62 109 66" fill="none" stroke="${C.dark}" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>`);
-  p.push(`<ellipse cx="100" cy="${B.longMuzzle ? 114 : 112}" rx="${B.longMuzzle ? 21 : 25}" ry="${B.longMuzzle ? 20 : 17}" fill="${B.mask ? C.dark : C.second}"${o}/>`);
-  p.push(`<path d="M89 102 Q100 96 111 102 Q109 111 100 113 Q91 111 89 102 Z" fill="#231713"/><ellipse cx="96" cy="101" rx="4" ry="2" fill="#fff" opacity=".55"/>`);
-  p.push(`<path d="M93 120 Q100 136 107 120 Z" fill="#ff8fa3"${o}/>`);
-  p.push(`<path d="M100 113 L100 119 M89 117 Q94.5 124 100 119 Q105.5 124 111 117" fill="none" stroke="#231713" stroke-width="2.6" stroke-linecap="round"/>`);
-  const blue = /3fa8ff|9bd8ff/.test(d.colors.eye || '');
-  const eye = blue
-    ? `<ellipse cx="74" cy="88" rx="12" ry="13" fill="${d.colors.eye}"/><ellipse cx="74" cy="89" rx="7" ry="8" fill="#14100e"/><circle cx="78" cy="83" r="4.4" fill="#fff"/><circle cx="70.5" cy="93.5" r="2" fill="#fff"/>`
-    : `<ellipse cx="74" cy="88" rx="12" ry="13" fill="#1d130f"/><circle cx="78" cy="83" r="4.4" fill="#fff"/><circle cx="70.5" cy="93.5" r="2" fill="#fff"/>`;
-  p.push(`<g class="pw-eyes">${both(eye)}</g>`);
-  p.push(both(`<ellipse cx="56" cy="110" rx="9" ry="5" fill="#ff8fa6" opacity=".45"/>`));
-  if (B.ears === 'floppy') p.push(both(`<path d="M50 52 C30 58 24 92 30 120 C34 134 50 132 54 118 C58 100 60 76 62 58 Z" fill="${B.darkEars ? C.dark : C.main}"${o}/>`));
-  if (B.ears === 'folded') p.push(both(`<path d="M50 44 C34 46 26 62 34 80 C42 70 54 64 70 54 C64 46 58 43 50 44 Z" fill="${C.dark}"${o}/>`));
-  if (sk?.stars) p.push(`<g fill="#fff">${[[70, 60, 1.8], [128, 70, 1.4], [110, 50, 1.2], [60, 150, 1.6], [134, 160, 1.3], [88, 172, 1.1], [146, 96, 1.2]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g>`);
-  if (d.skin === 'crystal') p.push(`<path d="M62 60 C70 48 84 42 96 42" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>`);
   if (worn.neck && NECK_WEAR[worn.neck]) p.push(NECK_WEAR[worn.neck]);
   if (worn.face && FACE_WEAR[worn.face]) p.push(FACE_WEAR[worn.face]);
   if (worn.head && HEAD_WEAR[worn.head]) p.push(HEAD_WEAR[worn.head]);
