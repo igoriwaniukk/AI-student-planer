@@ -9,11 +9,11 @@ import {
 const seq = (...xs) => { let i = 0; return () => xs[i++ % xs.length]; };
 
 describe('catalog', () => {
-  it('has 30 dogs: 15 common, 9 rare, 4 epic, 2 legendary, unique ids', () => {
-    expect(DOGS.length).toBe(30);
+  it('has 35 dogs: 18 common, 11 rare, 4 epic, 2 legendary, unique ids', () => {
+    expect(DOGS.length).toBe(35);
     const count = (r) => DOGS.filter((d) => d.rarity === r).length;
-    expect(RARITIES.map(count)).toEqual([15, 9, 4, 2]);
-    expect(new Set(DOGS.map((d) => d.id)).size).toBe(30);
+    expect(RARITIES.map(count)).toEqual([18, 11, 4, 2]);
+    expect(new Set(DOGS.map((d) => d.id)).size).toBe(35);
     STARTERS.forEach((id) => expect(DOGS.find((d) => d.id === id)?.rarity).toBe('common'));
   });
   it('chest chances add up to 100%', () => {
@@ -86,7 +86,7 @@ describe('chests and dogs', () => {
     expect(r.set).toBe('pug');
     expect(completedSets(r.state)).toContain('pug');
     expect(r.state.chests.some((c) => c.from === 'set')).toBe(true);
-    expect(BREED_IDS.length).toBe(6);
+    expect(BREED_IDS.length).toBe(7);
   });
 });
 

@@ -1,4 +1,4 @@
-// Pug World's content: the breeds, the ~30 collectible
+// Pug World's content: the breeds, the ~35 collectible
 // dogs (a breed + colours, or a special skin), and the outfits. Pure data —
 // the drawings are made from it in components/pugWorld/dogArt.js, names
 // come from the pw.breed.* / pw.var.* / pw.outfit.* texts.
@@ -15,6 +15,7 @@ export const BREEDS = {
   corgi: { bodyLen: 0.85, bodyR: 0.44, legLen: 0.26, legR: 0.12, head: 0.56, snout: 0.26, snoutR: 0.22, ears: 'big', tail: 'stub', cheeks: true, blaze: true, socks: true },
   shiba: { bodyLen: 0.55, bodyR: 0.45, legLen: 0.45, legR: 0.13, head: 0.57, snout: 0.24, snoutR: 0.22, ears: 'pointy', tail: 'fluffcurl', cheeks: true, socks: true },
   husky: { bodyLen: 0.65, bodyR: 0.5, legLen: 0.5, legR: 0.14, head: 0.6, snout: 0.26, snoutR: 0.24, ears: 'pointy', tail: 'fluff', cheeks: true, eyeMask: true, socks: true },
+  chihuahua: { bodyLen: 0.45, bodyR: 0.38, legLen: 0.42, legR: 0.1, head: 0.6, snout: 0.16, snoutR: 0.16, ears: 'big', tail: 'up', blaze: true },
 };
 export const BREED_IDS = Object.keys(BREEDS);
 
@@ -23,7 +24,7 @@ export const BREED_IDS = Object.keys(BREEDS);
 const d = (id, breed, variant, rarity, c = {}, extra = {}) => ({ id, breed, variant, rarity, colors: { main: '#e2b583', second: '#f6ead8', dark: '#2e211b', eye: '#2a170e', ...c }, ...extra });
 
 export const DOGS = [
-  // Common (15)
+  // Common (18)
   d('pug-fawn', 'pug', 'fawn', 'common', { main: '#e2b583', second: '#f1d2a8', dark: '#2e211b' }),
   d('pug-black', 'pug', 'black', 'common', { main: '#3a3230', second: '#57504c', dark: '#1a1513' }),
   d('pug-apricot', 'pug', 'apricot', 'common', { main: '#e9a76a', second: '#f4c999', dark: '#3a2418' }),
@@ -39,7 +40,10 @@ export const DOGS = [
   d('husky-grey', 'husky', 'grey', 'common', { main: '#7d8494', second: '#f6f6f8', dark: '#2a2a33', eye: '#3fa8ff' }),
   d('husky-black', 'husky', 'black', 'common', { main: '#33343c', second: '#f6f6f8', dark: '#16161b', eye: '#3fa8ff' }),
   d('husky-red', 'husky', 'red', 'common', { main: '#b5683c', second: '#fbf3ea', dark: '#3a1d10', eye: '#7a4a22' }),
-  // Rare (9)
+  d('chihuahua-fawn', 'chihuahua', 'fawn', 'common', { main: '#e3ad72', second: '#fbf4ea', dark: '#b97c45' }),
+  d('chihuahua-blacktan', 'chihuahua', 'blackTan', 'common', { main: '#2c2421', second: '#d29a5c', dark: '#15100e' }),
+  d('chihuahua-chocolate', 'chihuahua', 'chocolate', 'common', { main: '#83533a', second: '#f2e2d2', dark: '#55301e' }),
+  // Rare (11)
   d('pug-snow', 'pug', 'snow', 'rare', { main: '#f6f1ea', second: '#ffffff', dark: '#3a3230' }),
   d('beagle-spotted', 'beagle', 'spotted', 'rare', { main: '#f4ece0', second: '#ffffff', dark: '#6b4a32' }, { spots: true }),
   d('dachshund-dapple', 'dachshund', 'dapple', 'rare', { main: '#8a5a3a', second: '#b98a62', dark: '#d9c2a8' }, { spots: true }),
@@ -49,6 +53,8 @@ export const DOGS = [
   d('shiba-blacktan', 'shiba', 'blackTan', 'rare', { main: '#2c241f', second: '#e9c79c', dark: '#16110e' }),
   d('husky-snow', 'husky', 'snow', 'rare', { main: '#eef0f4', second: '#ffffff', dark: '#9aa0ac', eye: '#3fa8ff' }),
   d('husky-wolf', 'husky', 'wolf', 'rare', { main: '#8a7a6a', second: '#efe7dc', dark: '#3a3028', eye: '#e3a63a' }),
+  d('chihuahua-cream', 'chihuahua', 'cream', 'rare', { main: '#f3e3c8', second: '#fffaf2', dark: '#c9a982' }),
+  d('chihuahua-blue', 'chihuahua', 'blue', 'rare', { main: '#8e96a8', second: '#f2f3f7', dark: '#5a6070' }),
   // Epic (4)
   d('shiba-galaxy', 'shiba', 'galaxy', 'epic', {}, { skin: 'galaxy' }),
   d('husky-crystal', 'husky', 'crystal', 'epic', { eye: '#3fa8ff' }, { skin: 'crystal' }),
