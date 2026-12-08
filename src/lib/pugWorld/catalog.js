@@ -65,7 +65,7 @@ export const DOGS = [
   d('husky-cosmic', 'husky', 'cosmic', 'legendary', { eye: '#9bd8ff' }, { skin: 'cosmic', crown: true }),
 ];
 export const DOG_BY_ID = Object.fromEntries(DOGS.map((x) => [x.id, x]));
-export const STARTERS = ['pug-fawn', 'corgi-red', 'shiba-red'];
+export const STARTERS = ['pug-fawn', 'corgi-red', 'shiba-red', 'chihuahua-fawn'];
 
 // Outfits: one per slot can be worn (head, face, neck, body). Parts of a
 // full outfit set carry `set`.

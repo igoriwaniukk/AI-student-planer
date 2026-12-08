@@ -5,7 +5,7 @@ import { timeStrToMinutes } from '../lib/plannerLogic';
 import { iconForActivity, iconForSubject } from '../lib/taskAuto';
 import { KEYS, STORAGE_CHANGED_EVENT } from '../lib/store';
 import { useLang } from '../lib/useLang';
-import { STARTERS } from '../lib/pugWorld/catalog.js';
+import { STARTERS, DOG_BY_ID } from '../lib/pugWorld/catalog.js';
 import { chooseStarter, EMPTY } from '../lib/pugWorld/logic.js';
 import { pugPreviewOn } from '../lib/pugWorld/events';
 import WheelTimePicker from '../components/WheelTimePicker';
@@ -328,13 +328,13 @@ export default function Onboarding({ onComplete }) {
         {step === 6 && withDog && (
           <>
             <PugSays size={72}>{t('onb.a.buddy')}</PugSays>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${STARTERS.length},1fr)`, gap: 8 }}>
               {STARTERS.map((id) => {
                 const on = starter === id;
                 return (
                   <div key={id} onClick={() => setStarter(id)} style={{ borderRadius: 20, padding: '6px 4px 10px', textAlign: 'center', cursor: 'pointer', marginBottom: 4, ...(on ? { background: `linear-gradient(160deg, ${ACCENT[0]}, ${ACCENT[1]})`, boxShadow: `0 4px 0 ${ACCENT[2]}, 0 0 0 3px #08080c, 0 0 0 6px ${ACCENT[1]}` } : { background: '#17141f', boxShadow: '0 4px 0 #0f0e17' }) }}>
-                    <DogThumb dogId={id} size={92} style={{ margin: '0 auto' }} />
-                    <div style={{ fontSize: 12.5, fontWeight: 900 }}>{dogName(t, id)}</div>
+                    <DogThumb dogId={id} size={74} style={{ margin: '0 auto' }} />
+                    <div style={{ fontSize: 12, fontWeight: 900, lineHeight: 1.2 }}>{t('pw.breed.' + DOG_BY_ID[id].breed)}</div>
                   </div>
                 );
               })}
