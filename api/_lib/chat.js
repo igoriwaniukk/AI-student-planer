@@ -122,8 +122,17 @@ export function buildChatSystemPrompt(context, lang, replyLang) {
       'osobno dla każdej z nich, wszystkie w tej samej odpowiedzi — nie pytaj o każdą po kolei. ' +
       'Do wywołań dopisz jedno krótkie zdanie, co dodajesz.',
   ];
+  if (context?.quickAdd) {
+    lines.push(
+      'Uczeń pisze z szybkiego dodawania (stuknął swojego psa w aplikacji): jego wiadomość to prośba o dodanie czegoś do planu. ' +
+        'Od razu wywołaj odpowiednie funkcje (add_exam, add_task, add_recurring_activity) — aplikacja doda to od razu, bez pytania. ' +
+        'Gdy czegoś brakuje (godzina, czas nauki, ocena), przyjmij rozsądną wartość domyślną zamiast pytać. ' +
+        'Pytaj tylko wtedy, gdy z wiadomości nie da się nic sensownie dodać (np. brak dnia sprawdzianu). Do wywołań dopisz jedno krótkie zdanie.'
+    );
+  }
   if (context) {
     lines.push('--- Dane ucznia ---');
+    if (typeof context.today === 'string' && context.today.length < 40) lines.push(`Dzisiaj jest: ${context.today}.`);
     if (context.exams?.length) {
       lines.push(
         'Najbliższe sprawdziany: ' +

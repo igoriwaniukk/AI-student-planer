@@ -436,6 +436,10 @@ function MainApp({ name, setName, profilePhoto, setProfilePhoto, activities, set
         recurringActivities={recurringActivities}
         setRecurringActivities={setRecurringActivities}
         raised={showRunningBar}
+        pw={pugWorld}
+        onAddTask={() => planner.openNewTaskEdit()}
+        onAddExam={planner.startNewExam}
+        onAddActivity={() => { setQuickAddMode('activity'); setQuickAddOpen(true); }}
       />
 
       <FinishSheet planner={planner} />
@@ -450,6 +454,8 @@ function MainApp({ name, setName, profilePhoto, setProfilePhoto, activities, set
         onAddTask={() => planner.openNewTaskEdit()}
         recurringActivities={recurringActivities}
         setRecurringActivities={setRecurringActivities}
+        pw={pugWorld}
+        studentName={name}
       />
 
       <AddTaskPage key={state.taskEdit && state.taskEdit.id == null ? 'add-task' : 'closed'} planner={planner} />

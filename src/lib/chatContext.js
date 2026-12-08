@@ -1,10 +1,13 @@
 import { upcomingExams, computeStreak, fmt, planFor } from './plannerLogic';
-import { NUM_TODAY } from './plannerData';
+import { NUM_TODAY, RECUR_DAYS } from './plannerData';
 
 // Fired to open the AI Pulgo chat from anywhere (e.g. Home's tip card).
 export const OPEN_CHAT_EVENT = 'pulgo-open-chat';
 // Fired to close it (e.g. "See my week" after AI Pulgo added things).
 export const CLOSE_CHAT_EVENT = 'pulgo-close-chat';
+// Fired with { detail: { text } } to let the dog add something straight away
+// (the + screen's text box); ChatWidget does the adding.
+export const DOG_ASK_EVENT = 'pulgo-dog-ask';
 
 // Compact snapshot of the student's plan/goals sent to the AI chat backend
 // with each message, instead of the full app state (keeps the request small
@@ -40,7 +43,13 @@ export function buildChatContext({ state, weeklyCapacity, profileDefaults, study
       durationMinutes: sched[d.id].dur,
     }));
 
+  // Today's real date and weekday, so "on Friday" or "next Monday" can be
+  // turned into a number of days.
+  const now = new Date();
+  const today = `${RECUR_DAYS[(now.getDay() + 6) % 7]}, ${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
   return {
+    today,
     exams,
     todaySessions,
     weeklyCapacityMinutes: weeklyCapacity,

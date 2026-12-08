@@ -122,3 +122,13 @@ describe('answers in the app language', () => {
     expect(composeUnfinishedMessage('xx', ['A']).title).toBe('📋 Zostało Ci 1 zadanie na dziś');
   });
 });
+
+describe('chat quick add (tapping the dog)', () => {
+  it('tells the AI today\'s date and to add things straight away', () => {
+    const p = buildChatSystemPrompt({ today: 'Wtorek, 2026-12-08', quickAdd: true, exams: [] }, 'en');
+    expect(p).toContain('Dzisiaj jest: Wtorek, 2026-12-08.');
+    expect(p).toContain('szybkiego dodawania');
+    const normal = buildChatSystemPrompt({ today: 'Wtorek, 2026-12-08', exams: [] }, 'en');
+    expect(normal).not.toContain('szybkiego dodawania');
+  });
+});
