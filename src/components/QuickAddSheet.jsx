@@ -47,18 +47,17 @@ export default function QuickAddSheet({ open, onClose, onAddExam, onAddTask, rec
 
   return (
     <div className="sc" style={{ position: 'absolute', inset: 0, zIndex: 85, background: '#08080c', overflowY: 'auto', animation: 'quickAddIn .26s ease both' }}>
-      <div style={{ position: 'relative', padding: '18px 20px 40px' }}>
+      <div style={{ position: 'relative', padding: '4px 20px 40px' }}>
         {mode === 'menu' ? (
           <>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 'max(0px, calc(var(--top-pad) - 18px))' }}>
-              <div role="button" aria-label={t('notif.close')} onClick={close} style={roundBtn}>✕</div>
-            </div>
-            <div style={{ position: 'relative', height: 186, display: 'flex', justifyContent: 'center', alignItems: 'flex-end' }}>
+            {/* (.sc already starts below the status bar) */}
+            <div style={{ position: 'relative', height: 210, display: 'flex', justifyContent: 'center', alignItems: 'flex-end' }}>
               <div style={{ position: 'absolute', left: '50%', top: '55%', width: 240, height: 240, transform: 'translate(-50%,-50%)', background: 'radial-gradient(circle,rgba(139,109,255,.32),transparent 65%)', pointerEvents: 'none' }} />
               <div style={{ position: 'relative', width: 160, height: 160, marginRight: 70 }}>
                 {dogId ? <Dog2D dogId={dogId} worn={pw.state.outfits.worn[dogId]} /> : <div style={{ display: 'grid', placeItems: 'center', height: '100%' }}><PugLive size={112} /></div>}
               </div>
-              <div style={{ position: 'absolute', right: 0, top: 0, maxWidth: 150, padding: '9px 12px', borderRadius: '16px 16px 16px 4px', background: '#1c1830', border: '1px solid rgba(139,109,255,.45)', fontSize: 13, fontWeight: 750, lineHeight: 1.35, animation: 'pugBubbleIn .3s cubic-bezier(.34,1.56,.64,1) .1s both' }}>
+              <div role="button" aria-label={t('notif.close')} onClick={close} style={{ ...roundBtn, position: 'absolute', right: 0, top: 0 }}>✕</div>
+              <div style={{ position: 'absolute', right: 0, top: 52, maxWidth: 150, padding: '9px 12px', borderRadius: '16px 16px 16px 4px', background: '#1c1830', border: '1px solid rgba(139,109,255,.45)', fontSize: 13, fontWeight: 750, lineHeight: 1.35, animation: 'pugBubbleIn .3s cubic-bezier(.34,1.56,.64,1) .1s both' }}>
                 {firstName ? t('dog.hello', { name: firstName }) : t('dog.helloNoName')}
               </div>
             </div>
