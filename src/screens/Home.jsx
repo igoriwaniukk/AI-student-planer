@@ -734,7 +734,7 @@ export default function Home({ planner, studentName, profilePhoto, studyHistory 
       />
       <StreakNotice notice={streakNotice} onDismiss={() => setLastSeenStreak(streak)} />
       {isRealDay && <PugWorldCard pw={pugWorld} />}
-      {isRealDay && <HomeEarn pw={pugWorld} />}
+      {isRealDay && <HomeEarn pw={pugWorld} onDo={(kind) => (kind === 'exam' || kind === 'prep' ? planner.startNewExam() : planner.go('planner'))} />}
 
       {state.rescueApplied && (() => {
         const movedCount = Object.values(state.rescueDecisions || {}).filter((d) => d === 'moved').length;
