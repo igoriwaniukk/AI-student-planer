@@ -1318,6 +1318,7 @@ export default {
   "pw.todayMissions": "Misiones de hoy",
   "pw.seeAll": "Ver todo",
   "pw.live.title": "¿Dónde vive?",
+  "pw.tab.lives": "Vive en",
   "pw.live.pick": "Elige hasta {n}",
   "pw.live.full": "Lleno",
   "pw.live.note": "Cada pantalla muestra hasta {n} perros. Tu favorito siempre vive en Inicio.",

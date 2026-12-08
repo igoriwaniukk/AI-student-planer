@@ -1318,6 +1318,7 @@ export default {
   "pw.todayMissions": "今日任务",
   "pw.seeAll": "查看全部",
   "pw.live.title": "它住在哪里？",
+  "pw.tab.lives": "住在",
   "pw.live.pick": "最多选 {n} 个",
   "pw.live.full": "已满",
   "pw.live.note": "每个页面最多显示 {n} 只狗狗。你最喜欢的狗狗总是住在首页。",

@@ -1318,6 +1318,7 @@ export default {
   "pw.todayMissions": "今日のミッション",
   "pw.seeAll": "すべて見る",
   "pw.live.title": "どこに住む？",
+  "pw.tab.lives": "住む場所",
   "pw.live.pick": "{n}つまで選べます",
   "pw.live.full": "満員",
   "pw.live.note": "1つの画面に住めるのは{n}匹まで。お気に入りはいつもホームにいます。",
