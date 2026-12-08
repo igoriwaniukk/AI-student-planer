@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useChat } from '../hooks/useChat';
-import { buildChatContext, OPEN_CHAT_EVENT, CLOSE_CHAT_EVENT } from '../lib/chatContext';
+import { buildChatContext, OPEN_CHAT_EVENT, CLOSE_CHAT_EVENT, DOG_ASK_EVENT } from '../lib/chatContext';
 import { upcomingExams, hm, toMinutes, checkBlockConflict, taskShortLabel, daysPill, planFor } from '../lib/plannerLogic';
 import { NUM_TODAY, REFERENCE_DAY } from '../lib/plannerData';
 import { VALUE_KEY, DAY_KEY } from '../lib/i18n';
@@ -9,6 +9,12 @@ import { AppShellPortal, BackButton, Chip } from './ui';
 import { PugImg, PugLive } from './PugMascot';
 import { openPaywall } from '../lib/premium';
 import { showAdded, taskItem, examItem, weekItem, whenLabel } from '../lib/addedFx';
+import Dog2D from './pugWorld/Dog2D';
+import { DogAskPanel } from './DogAsk';
+
+// What the dog's quick-add box may add by itself, without the confirm card
+// (anything else goes to the chat to be confirmed there).
+const AUTO_ACTIONS = new Set(['add_task', 'add_exam', 'add_recurring_activity']);
 
 // Claude's replies use light Markdown (bold, line breaks) — render that
 // instead of showing literal "**...**" and losing paragraph breaks.
@@ -315,7 +321,7 @@ function ReportSheet({ onPick, onClose }) {
   );
 }
 
-export default function ChatWidget({ planner, weeklyCapacity, profileDefaults, studyHistory, studentName, recurringActivities, setRecurringActivities, raised = false }) {
+export default function ChatWidget({ planner, weeklyCapacity, profileDefaults, studyHistory, studentName, recurringActivities, setRecurringActivities, raised = false, pw = null, onAddTask, onAddExam, onAddActivity }) {
   const { t } = useLang();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -324,7 +330,12 @@ export default function ChatWidget({ planner, weeklyCapacity, profileDefaults, s
   const bottomRef = useRef(null);
   const scrollRef = useRef(null);
   const deps = { recurringActivities, setRecurringActivities };
-  const area = useVisibleArea(open);
+  // The bubble above the dog (tap the dog in the corner) and whether the
+  // dog is adding what was typed there.
+  const [ask, setAsk] = useState(false);
+  const [askBusy, setAskBusy] = useState(false);
+  const [askTyping, setAskTyping] = useState(false);
+  const area = useVisibleArea(open || ask);
   // Typing in the message box means the keyboard is up. (Inside the iPhone
   // app the page itself shrinks with the keyboard, so sizes alone can't
   // tell.) Then the home-bar room below the box isn't needed.
@@ -349,13 +360,39 @@ export default function ChatWidget({ planner, weeklyCapacity, profileDefaults, s
 
   // Runs everything confirmed; whatever got added (tasks, exams, weekly
   // activities) then shows on the "Added!" stamp screen.
+  function runConfirmed(list, described) {
+    const added = described.map((d) => d.run()).filter((x) => x && x.kind);
+    appendAssistantMessage(described.map((d) => d.confirmedSummary).join('\n'));
+    // An exam among them earns the dog game's exam chest (once a day).
+    const exam = list.find((a) => a.name === 'add_exam' && a.args?.daysUntil >= 1);
+    if (added.length) showAdded(added, exam ? { earn: { kind: 'exam', daysUntil: exam.args.daysUntil } } : {});
+  }
+
+  // The dog's quick-add box: the AI turns the text into things to add and
+  // they're added right away ("Added!" screen). If it only answers (asks
+  // something back, or wants to change something else), the chat opens
+  // with that answer.
+  async function quickAsk(text) {
+    if (!text.trim() || sending || askBusy) return;
+    setAsk(true);
+    setAskBusy(true);
+    const context = { ...buildChatContext({ state: planner.state, weeklyCapacity, profileDefaults, studyHistory, aboutMe: planner.aboutMe }), quickAdd: true };
+    const r = await send(text, context);
+    setAskBusy(false);
+    setAsk(false);
+    const list = r?.actions || [];
+    const described = list.map((a) => describeAction(a, planner, deps, t)).filter(Boolean);
+    if (list.length && described.length === list.length && list.every((a) => AUTO_ACTIONS.has(a.name))) {
+      clearAction();
+      runConfirmed(list, described);
+    } else {
+      openChat();
+    }
+  }
+
   function handleResolveAction(confirmed, described) {
     if (confirmed && described?.length) {
-      const added = described.map((d) => d.run()).filter((x) => x && x.kind);
-      appendAssistantMessage(described.map((d) => d.confirmedSummary).join('\n'));
-      // An exam among them earns the dog game's exam chest (once a day).
-      const exam = actions.find((a) => a.name === 'add_exam' && a.args?.daysUntil >= 1);
-      if (added.length) showAdded(added, exam ? { earn: { kind: 'exam', daysUntil: exam.args.daysUntil } } : {});
+      runConfirmed(actions, described);
     } else {
       appendAssistantMessage(t('chat.cancelledMessage'));
     }
@@ -370,6 +407,9 @@ export default function ChatWidget({ planner, weeklyCapacity, profileDefaults, s
   // My dogs (the dog game) is a page of its own: the button would only
   // cover its cards there.
   const fabHidden = (planner.state.screen === 'rescue' || planner.state.screen === 'pets') && !open;
+  // Once the dog game has started, your main dog stands there instead of
+  // the round pug, and tapping it opens the quick-add bubble.
+  const dogId = pw?.enabled && pw.started ? pw.state.favorite : null;
 
   // Tab screens: just above the tab bar (higher while the running-task bar
   // shows). Every other screen has no tab bar but often a big button at the
@@ -404,14 +444,22 @@ export default function ChatWidget({ planner, weeklyCapacity, profileDefaults, s
     setHello(false);
     setOpen(true);
   }
-  // Other screens open the chat by firing OPEN_CHAT_EVENT (Home's tip card).
+  // Other screens open the chat by firing OPEN_CHAT_EVENT (Home's tip card),
+  // and hand the dog something to add with DOG_ASK_EVENT (the + screen).
   useEffect(() => {
-    const onOpen = () => openChat();
+    const onOpen = () => { setAsk(false); openChat(); };
     const onClose = () => setOpen(false);
+    const onAsk = (e) => quickAsk(e.detail?.text || '');
     window.addEventListener(OPEN_CHAT_EVENT, onOpen);
     window.addEventListener(CLOSE_CHAT_EVENT, onClose);
-    return () => { window.removeEventListener(OPEN_CHAT_EVENT, onOpen); window.removeEventListener(CLOSE_CHAT_EVENT, onClose); };
+    window.addEventListener(DOG_ASK_EVENT, onAsk);
+    return () => { window.removeEventListener(OPEN_CHAT_EVENT, onOpen); window.removeEventListener(CLOSE_CHAT_EVENT, onClose); window.removeEventListener(DOG_ASK_EVENT, onAsk); };
   });
+  // Above the keyboard while typing in the bubble (it slides over the page in
+  // Safari), otherwise just above the dog.
+  const keyboardGap = area?.keyboard ? Math.max(0, window.innerHeight - area.top - area.height) : 0;
+  const askBottom = keyboardGap ? keyboardGap + 12 + 'px' : `calc(${fabBottom} + 86px)`;
+  const closeAsk = (then) => { setAsk(false); then?.(); };
   const helloText = t('chat.pugHello' + (helloIdx % 3));
 
   return (
@@ -420,7 +468,7 @@ export default function ChatWidget({ planner, weeklyCapacity, profileDefaults, s
         <div
           onClick={openChat}
           style={{
-            position: 'absolute', right: 18, bottom: raised ? 'calc(var(--tabbar-h) + 136px)' : 'calc(var(--tabbar-h) + 74px)', zIndex: 45, maxWidth: 200, padding: '9px 12px', borderRadius: '14px 14px 4px 14px',
+            position: 'absolute', right: 18, bottom: `calc(${fabBottom} + ${dogId ? 84 : 62}px)`, zIndex: 45, maxWidth: 200, padding: '9px 12px', borderRadius: '14px 14px 4px 14px',
             background: '#15112b', border: '1px solid rgba(139,109,255,.5)', boxShadow: '0 8px 22px rgba(0,0,0,.45)',
             fontSize: 12.5, fontWeight: 650, lineHeight: 1.35, color: '#e6dfff', cursor: 'pointer',
             animation: 'pugBubbleIn .28s cubic-bezier(.34,1.56,.64,1) both',
@@ -429,15 +477,41 @@ export default function ChatWidget({ planner, weeklyCapacity, profileDefaults, s
           {helloText}
         </div>
       )}
-      {!fabHidden && (
+      {ask && !open && (
+        <DogAskPanel
+          busy={askBusy}
+          bottom={askBottom}
+          onSubmit={quickAsk}
+          onClose={() => setAsk(false)}
+          onFocus={() => setAskTyping(true)}
+          onBlur={() => setAskTyping(false)}
+          onTask={() => closeAsk(onAddTask)}
+          onExam={() => closeAsk(onAddExam)}
+          onWeekly={() => closeAsk(onAddActivity)}
+          onChat={() => closeAsk(openChat)}
+        />
+      )}
+      {!fabHidden && dogId && !(ask && askTyping && keyboardGap) && (
+        <div
+          role="button"
+          aria-label={t('dog.open')}
+          onClick={() => { setHello(false); if (!askBusy) setAsk((a) => !a); }}
+          style={{ position: 'absolute', right: 8, bottom: `calc(${fabBottom} - 10px)`, width: 80, height: 80, zIndex: 47, cursor: 'pointer' }}
+        >
+          <div style={{ position: 'absolute', left: 18, right: 18, bottom: 6, height: 11, borderRadius: '50%', background: 'rgba(0,0,0,.55)', filter: 'blur(3px)' }} />
+          <Dog2D dogId={dogId} worn={pw.state.outfits.worn[dogId]} />
+          {!ask && <span style={{ position: 'absolute', right: 4, top: 8, width: 22, height: 22, borderRadius: '50%', background: '#8b6dff', border: '2.5px solid #08080c', display: 'grid', placeItems: 'center', fontSize: 15, fontWeight: 900, lineHeight: 1, color: '#fff' }}>+</span>}
+        </div>
+      )}
+      {!fabHidden && !dogId && (
       <div
-        onClick={openChat}
+        onClick={() => { setHello(false); if (!askBusy) setAsk((x) => !x); }}
         className="fab-btn"
         aria-label={t('chat.title')}
         style={{
           position: 'absolute', right: 16, bottom: fabBottom, width: 54, height: 54, borderRadius: '50%', padding: 2.5, boxSizing: 'border-box',
           background: 'linear-gradient(155deg,#8b6dff,#6d4dff)', cursor: 'pointer',
-          boxShadow: '0 10px 28px rgba(109,77,255,.45), 0 0 0 1px rgba(255,255,255,.08) inset', zIndex: 45,
+          boxShadow: '0 10px 28px rgba(109,77,255,.45), 0 0 0 1px rgba(255,255,255,.08) inset', zIndex: 47,
         }}
       >
         <PugLive size={49} paused={open} animation={hello && !open ? 'pugHello 1.1s ease-in-out' : undefined} />

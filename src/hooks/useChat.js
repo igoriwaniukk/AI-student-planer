@@ -28,9 +28,11 @@ export function useChat() {
   // student confirms or cancels.
   const [actions, setActions] = useState([]);
 
+  // Resolves to what came back ({ actions } on an answer, { limit } or
+  // { error } otherwise), so the dog's quick-add box can act on it.
   async function send(text, context) {
     const trimmed = text.trim();
-    if (!trimmed || sending) return;
+    if (!trimmed || sending) return null;
 
     const next = messages.concat({ role: 'user', content: trimmed });
     setMessages(next);
@@ -55,16 +57,18 @@ export function useChat() {
       // Free answers used up for today: the pug says so, with a Premium button.
       if (data.code === 'limit_reached') {
         setMessages(next.map((m, i) => (i === next.length - 1 ? { ...m, skip: true } : m)).concat({ role: 'assistant', content: t('premium.limit.chat'), limit: true, skip: true }));
-        return;
+        return { limit: true };
       }
       if (data.code === 'no_key') throw new Error(t('chat.noKey'));
       if (data.code === 'bad_key') throw new Error(t('chat.badKey'));
       if (!res.ok) throw new Error(data.error || t('chat.serverError'));
       if (data.reply) setMessages(next.concat({ role: 'assistant', content: data.reply }));
-      if (Array.isArray(data.actions) && data.actions.length) setActions(data.actions);
-      else if (data.action) setActions([data.action]);
+      const got = Array.isArray(data.actions) && data.actions.length ? data.actions : data.action ? [data.action] : [];
+      if (got.length) setActions(got);
+      return { actions: got, reply: data.reply || '' };
     } catch (err) {
       setError(err.message || t('chat.connectionError'));
+      return { error: true };
     } finally {
       setSending(false);
     }
