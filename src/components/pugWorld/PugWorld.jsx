@@ -55,7 +55,7 @@ export default function PugWorld({ pw, intent, onStudy, onBack }) {
             <div style={{ flex: 1, fontSize: 24, fontWeight: 800, letterSpacing: '-.02em' }}>{t('pw.title')}</div>
             <CoinPill n={state.coins} />
           </div>
-          <TabBarPill tab={tab} onTab={setTab} />
+          <PageTabs tab={tab} onTab={setTab} />
           {tab === 'yard' && <MyDogs pw={pw} onOpenChest={setOpening} onChances={() => setChances(true)} onStudy={onStudy} onShop={() => setTab('shop')} onAlbum={() => setTab('album')} />}
           {tab === 'album' && <Album state={state} onShowDog={setShowDog} onChances={() => setChances(true)} />}
           {tab === 'shop' && <Shop pw={pw} />}
@@ -75,25 +75,18 @@ export default function PugWorld({ pw, intent, onStudy, onBack }) {
   );
 }
 
-// The page's parts as one bar: the open one is a white pill with its icon
-// (in its colour) and name; the others are just icons, so it always fits.
-const TAB_ICON = {
-  yard: (c) => <><path d="M5 5c-1.6 0-2.6 2-2.4 4.2.2 1.7 1.2 2.6 2.1 2.4L6 9.5C6.4 7.6 6 5 5 5zm14 0c1.6 0 2.6 2 2.4 4.2-.2 1.7-1.2 2.6-2.1 2.4L18 9.5C17.6 7.6 18 5 19 5z" fill={c} opacity=".75" /><path d="M12 5.5c-3.6 0-6 2.6-6 6.4 0 3.9 2.6 6.6 6 6.6s6-2.7 6-6.6c0-3.8-2.4-6.4-6-6.4z" fill={c} /><circle cx="9.6" cy="11" r="1.1" fill="#1b1530" /><circle cx="14.4" cy="11" r="1.1" fill="#1b1530" /><ellipse cx="12" cy="14.2" rx="1.6" ry="1.1" fill="#1b1530" /></>,
-  album: (c) => <><rect x="4" y="3" width="16" height="18" rx="3" fill={c} /><rect x="7" y="6" width="4.5" height="5" rx="1.2" fill="#1b1530" opacity=".55" /><rect x="12.5" y="6" width="4.5" height="5" rx="1.2" fill="#1b1530" opacity=".55" /><rect x="7" y="12.5" width="4.5" height="5" rx="1.2" fill="#1b1530" opacity=".55" /><rect x="12.5" y="12.5" width="4.5" height="5" rx="1.2" fill="#fff" opacity=".7" /></>,
-  shop: (c) => <><path d="M3.5 9.5h17l-1.4 9.2a2 2 0 0 1-2 1.8H6.9a2 2 0 0 1-2-1.8z" fill={c} /><path d="M8 9.5V8a4 4 0 0 1 8 0v1.5" stroke={c} strokeWidth="2" fill="none" strokeLinecap="round" /><circle cx="12" cy="14.5" r="2.2" fill="#1b1530" opacity=".5" /></>,
-  friends: (c) => <><circle cx="8.5" cy="8.5" r="3.3" fill={c} /><circle cx="16" cy="9.5" r="2.8" fill={c} opacity=".75" /><path d="M2.5 19c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4z" fill={c} /><path d="M13.6 14.3c.7-.4 1.5-.6 2.4-.6 2.6 0 4.6 1.8 5.1 4.9h-5.6c-.3-1.7-1-3.1-1.9-4.3z" fill={c} opacity=".75" /></>,
-};
-const TAB_COLOR = { yard: '#58cc02', album: '#ce82ff', shop: '#ff9600', friends: '#1cb0f6' };
-function TabBarPill({ tab, onTab }) {
+// The page's parts as simple text tabs: the open one white with a purple
+// line under it (scrolls sideways if a language's names don't fit).
+function PageTabs({ tab, onTab }) {
   const { t } = useLang();
   return (
-    <div style={{ display: 'flex', gap: 6, marginTop: 14, padding: 5, borderRadius: 18, background: '#141219', border: '1.5px solid #24232f' }}>
+    <div role="tablist" className="sc" style={{ display: 'flex', gap: 22, marginTop: 16, borderBottom: '1px solid #22212b', overflowX: 'auto' }}>
       {TABS.map((id) => {
         const on = id === tab;
         return (
-          <div key={id} onClick={() => onTab(id)} aria-label={t(id === 'yard' ? 'pw.tab.dog' : 'pw.tab.' + id)} role="button" style={{ flex: on ? 1 : 'none', width: on ? 'auto' : 50, minWidth: 0, height: 42, borderRadius: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, cursor: 'pointer', background: on ? '#fff' : 'transparent', boxShadow: on ? '0 3px 0 rgba(0,0,0,.25)' : 'none', fontSize: 14, fontWeight: 900, color: '#2a2440' }}>
-            <svg width="21" height="21" viewBox="0 0 24 24" style={{ flex: 'none' }}>{TAB_ICON[id](on ? TAB_COLOR[id] : '#7a7a8c')}</svg>
-            {on && <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t(id === 'yard' ? 'pw.tab.dog' : 'pw.tab.' + id)}</span>}
+          <div key={id} onClick={() => onTab(id)} role="tab" aria-selected={on} style={{ position: 'relative', flex: 'none', padding: '4px 0 11px', fontSize: 15.5, fontWeight: 800, whiteSpace: 'nowrap', cursor: 'pointer', color: on ? '#fff' : '#7a7a8c' }}>
+            {t(id === 'yard' ? 'pw.tab.dog' : 'pw.tab.' + id)}
+            {on && <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, borderRadius: 3, background: '#8b6dff' }} />}
           </div>
         );
       })}
