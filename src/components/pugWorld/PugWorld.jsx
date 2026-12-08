@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { AppShellPortal, BackButton } from '../ui';
 import { useLang } from '../../lib/useLang';
 import { localDateKey, pluralForm } from '../../lib/plannerLogic';
-import { DOGS, DOG_BY_ID, BREED_IDS, STARTERS, OUTFIT_BY_ID, OUTFIT_SETS, RARITIES } from '../../lib/pugWorld/catalog.js';
+import { DOGS, DOG_BY_ID, BREED_IDS, STARTERS, OUTFIT_BY_ID, OUTFIT_SETS, RARITIES, RARITY_COLOR } from '../../lib/pugWorld/catalog.js';
 import {
   CHEST_PRICE, collectionScore, dogPower,
   shopOffers, buyOutfit, buyChest, breedDogs, chooseStarter, buySet, setPrice, wearSet, fullSetOn,
@@ -18,16 +18,13 @@ import ShopReveal from './ShopReveal';
 import { hoursToMidnight } from './missionUtil';
 import DogShowcase, { Places } from './DogShowcase';
 import { dogName } from './names';
-import { Card, Stars, Button, CoinPill, Stage, Chunky, ColorStage } from './bits';
-import { CHEST_BRIGHT, RARITY_BRIGHT } from './theme';
+import { Card, Stars, Button, CoinPill, Stage, Chunky, GlowStage, DogTitle, Pills, LineTabs } from './bits';
+import { CALM_BTN, CALM_PANEL, CALM_TILE } from './theme';
 
 // The dog collection game. Studying earns chests, chests hold dogs (and
 // coins, outfits, streak freezes).
 const TABS = ['yard', 'album', 'shop', 'friends'];
 const CHEST_ORDER = ['epic', 'gold', 'silver', 'small'];
-const CARD_SLIM = { marginTop: 14, padding: '12px 16px', borderRadius: 20, background: '#141219', border: '1.5px solid #24232f' };
-// Album cards: light, in the rarity's colour (the dogs are stickers).
-const TILE = { common: '#c9d8f5', rare: '#bfe0ff', epic: '#dccbff', legendary: '#ffe7a8' };
 
 // The My dogs page (opened by tapping a dog anywhere, or from the Missions
 // page): Yard · Album · Shop · Friends as chips on top. `intent` = what was
@@ -133,10 +130,11 @@ function Starter({ onPick }) {
   );
 }
 
-// ---------- My dog: your favourite, big and alive, its chests and outfits ----------
-// One dog on a stage in its rarity's bright colour: tap it to make it jump,
-// Trick for a flip. Under it: its breed's versions (pick another to show),
-// the chests as colour tiles, where it lives, its outfits.
+// ---------- My dog: your favourite, big and alive, its outfits and chests ----------
+// The dog on a calm dark stage with a soft glow (tap it to jump, ✦ for a
+// trick), its name, stars, power and rarity; all your dogs in a row (tap
+// one to make it your favourite); then one dark panel with three tabs:
+// Outfits · Chests · Lives in.
 function MyDogs({ pw, onOpenChest, onChances, onStudy, onShop, onAlbum }) {
   const { t } = useLang();
   const { state, update } = pw;
@@ -144,84 +142,50 @@ function MyDogs({ pw, onOpenChest, onChances, onStudy, onShop, onAlbum }) {
   const level = state.dogs[fav]?.level || 1;
   const [trick, setTrick] = useState(0);
   const [jump, setJump] = useState(0);
-  const doTrick = () => setTrick((k) => k + 1);
-  const owned = Object.keys(state.dogs).length;
+  const [part, setPart] = useState('outfits');
+  const n = state.chests.length;
   return (
     <>
-      {/* one card: the dog on its colour stage (name, stars, power and
-          rarity inside it) and the other dogs of its breed under it */}
-      <div style={{ marginTop: 14, borderRadius: 26, overflow: 'hidden', background: '#141219', border: '1.5px solid #24232f' }}>
-        <ColorStage
-          rarity={DOG_BY_ID[fav].rarity} flat height={300} onTap={() => setJump((k) => k + 1)} onTrick={doTrick}
-          caption={(
-            <>
-              <div style={{ fontSize: 23, fontWeight: 900, lineHeight: 1.15, color: '#fff', textShadow: '0 2px 0 rgba(0,0,0,.18)' }}>{dogName(t, fav)}</div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4, fontSize: 12.5, fontWeight: 900, color: '#fff', textShadow: '0 1px 2px rgba(0,0,0,.3)', flexWrap: 'wrap' }}>
-                <Stars level={level} size={13} /><span>· ⚡ {dogPower(fav, level)}</span><span>· {t('pw.rarity.' + DOG_BY_ID[fav].rarity).toUpperCase()}</span>
-              </div>
-            </>
-          )}
-        >
-          <Dog2D dogId={fav} worn={state.outfits.worn[fav]} trickKey={trick} happyKey={jump} />
-        </ColorStage>
-        <div style={{ padding: '2px 14px 14px' }}>
-          <DogStrip state={state} current={fav} onPick={(id) => update((s) => ({ ...s, favorite: id }))} onAlbum={onAlbum} inCard />
+      <GlowStage height={232} style={{ marginTop: 10 }} onTap={() => setJump((k) => k + 1)} onTrick={() => setTrick((k) => k + 1)}>
+        <Dog2D dogId={fav} worn={state.outfits.worn[fav]} trickKey={trick} happyKey={jump} />
+      </GlowStage>
+      <DogTitle name={dogName(t, fav)} level={level} power={dogPower(fav, level)} rarity={DOG_BY_ID[fav].rarity} />
+      <div style={{ margin: '50px -16px calc(-1 * (var(--tabbar-h) + 28px))', padding: '0 16px calc(var(--tabbar-h) + 40px)', minHeight: '62vh', background: CALM_PANEL, borderTop: '1px solid #262533', borderRadius: '26px 26px 0 0' }}>
+        <DogRow state={state} current={fav} onPick={(id) => update((s) => ({ ...s, favorite: id }))} onAlbum={onAlbum} />
+        <div style={{ marginTop: 14 }}>
+          <LineTabs items={[['outfits', t('pw.outfits')], ['chests', t('pw.chests') + (n ? ' · ' + n : '')], ['lives', t('pw.tab.lives')]]} value={part} onChange={setPart} />
         </div>
-      </div>
-
-      <Chests state={state} onOpenChest={onOpenChest} onChances={onChances} onStudy={onStudy} />
-      <Places state={state} dogId={fav} update={update} />
-      <Wardrobe state={state} dogId={fav} update={update} onShop={onShop} />
-
-      {/* your collection as a slim bar; tap for the Album */}
-      <div onClick={onAlbum} style={{ ...CARD_SLIM, cursor: 'pointer' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
-          <span style={{ fontSize: 15, fontWeight: 900 }}>🐾 {t('pw.dogsOf', { n: owned, total: DOGS.length })}</span>
-          <span style={{ fontSize: 13, fontWeight: 900, color: '#ffd84d', whiteSpace: 'nowrap' }}>⭐ {collectionScore(state)}</span>
+        <div style={{ marginTop: 14 }}>
+          {part === 'outfits' && <Wardrobe state={state} dogId={fav} update={update} onShop={onShop} />}
+          {part === 'chests' && <Chests state={state} onOpenChest={onOpenChest} onChances={onChances} onStudy={onStudy} />}
+          {part === 'lives' && <Places state={state} dogId={fav} update={update} title={false} />}
         </div>
-        <div style={{ height: 12, borderRadius: 99, background: 'rgba(255,255,255,.08)', marginTop: 9, overflow: 'hidden' }}>
-          <div style={{ width: (owned / DOGS.length) * 100 + '%', height: '100%', borderRadius: 99, background: 'linear-gradient(90deg,#ce82ff,#8b6dff)' }} />
-        </div>
-        {DOGS.length > owned && <div style={{ fontSize: 11.5, fontWeight: 800, color: '#8a8a99', marginTop: 6 }}>{t('pw.pack.hiding.' + pluralForm(DOGS.length - owned), { n: DOGS.length - owned })}</div>}
       </div>
     </>
   );
 }
 
-// The other versions of the same breed in a row under the big dog: tap one
-// you have to make it your favourite; the ones not found yet look like in
-// the album ("?"). "Album ›" switches to another breed.
-function DogStrip({ state, current, onPick, onAlbum, inCard = false }) {
+// All your dogs in a row of square tiles on the panel's top edge (swipe
+// when there are many): tap one to make it your favourite; the last tile
+// opens the Album.
+function DogRow({ state, current, onPick, onAlbum }) {
   const { t } = useLang();
-  const breed = DOG_BY_ID[current]?.breed;
-  if (!breed) return null;
-  const all = breedDogs(breed);
-  const have = all.filter((d) => state.dogs[d.id]).length;
+  const mine = DOGS.filter((d) => state.dogs[d.id]).map((d) => d.id);
+  const box = { flex: 'none', width: 60, height: 60, borderRadius: 17, display: 'grid', placeItems: 'center', overflow: 'hidden', cursor: 'pointer', boxSizing: 'border-box' };
   return (
-    <>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: inCard ? '12px 0 0' : '16px 2px 0' }}>
-        <div style={{ fontSize: 13, fontWeight: 700, color: '#d9d9e6' }}>{t('pw.breed.' + breed)} <span style={{ color: '#8a8a99', fontWeight: 600 }}>{have}/{all.length}</span></div>
-        <span onClick={onAlbum} style={{ fontSize: 12.5, fontWeight: 650, color: '#a58cff', cursor: 'pointer' }}>{t('pw.tab.album')} ›</span>
-      </div>
-      <div style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: inCard ? '6px -14px 0' : '6px -16px 0', padding: inCard ? '4px 14px' : '4px 16px' }}>
-        {all.map((d) => {
-          const own = !!state.dogs[d.id];
-          const on = d.id === current;
-          return (
-            <div key={d.id} onClick={own ? () => onPick(d.id) : undefined} style={{ flex: 'none', width: 56, height: 56, borderRadius: 16, position: 'relative', background: TILE[d.rarity], display: 'grid', placeItems: 'center', cursor: own ? 'pointer' : 'default', boxShadow: on ? '0 0 0 2.5px #08080c, 0 0 0 4.5px #8b6dff' : 'none', opacity: on ? 1 : own ? 0.9 : 0.7 }}>
-              <DogThumb dogId={d.id} size={50} silhouette={!own} />
-              {!own && <span style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 20, fontWeight: 900, color: '#fff' }}>?</span>}
-            </div>
-          );
-        })}
-      </div>
-    </>
+    <div style={{ display: 'flex', gap: 9, overflowX: 'auto', margin: '-31px -16px 0', padding: '0 16px 2px', position: 'relative' }}>
+      {mine.map((id) => (
+        <div key={id} onClick={() => onPick(id)} aria-label={dogName(t, id)} role="button" style={{ ...box, background: id === current ? '#241e38' : '#1a1824', border: `3px solid ${id === current ? '#8b6dff' : '#0b0a10'}` }}>
+          <DogThumb dogId={id} worn={state.outfits.worn[id]} size={52} />
+        </div>
+      ))}
+      <div onClick={onAlbum} aria-label={t('pw.tab.album')} role="button" style={{ ...box, background: '#1a1824', border: '3px solid #0b0a10', color: '#a58cff', fontSize: 26, fontWeight: 900 }}>›</div>
+    </div>
   );
 }
 
-// Chests: a row of tiles (swipe when there are many), one per kind you
-// have, on its colour with how many are waiting; tap one to open it. None
-// at all: how to win one.
+// Chests: one tile per kind you have (×n when more), tap to open. None at
+// all: how to win one.
 function Chests({ state, onOpenChest, onChances, onStudy }) {
   const { t } = useLang();
   const count = (type) => state.chests.filter((c) => c.type === type).length;
@@ -229,27 +193,28 @@ function Chests({ state, onOpenChest, onChances, onStudy }) {
   const kinds = CHEST_ORDER.slice().reverse().filter((ty) => count(ty) > 0);
   return (
     <>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '22px 2px 10px' }}>
-        <div style={{ fontSize: 11, fontWeight: 900, letterSpacing: '.1em', color: '#8a8a99' }}>{t('pw.chests').toUpperCase()}{state.chests.length ? ' · ' + state.chests.length : ''}</div>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 10 }}>
         <span onClick={onChances} style={{ fontSize: 12.5, fontWeight: 750, color: '#a58cff', cursor: 'pointer' }}>{t('pw.chances')}</span>
       </div>
       {kinds.length > 0 ? (
-        <div style={{ display: 'flex', gap: 10, overflowX: 'auto', margin: '0 -16px', padding: '0 16px 6px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
           {kinds.map((ty) => {
-            const n = count(ty);
-            const [, base, shade] = CHEST_BRIGHT[ty];
+            const k = count(ty);
             return (
-              <div key={ty} onClick={() => openType(ty)} style={{ position: 'relative', flex: 'none', width: 104, height: 92, borderRadius: 18, display: 'grid', placeItems: 'center', cursor: 'pointer', background: `linear-gradient(160deg, ${base}, ${shade})`, boxShadow: `0 4px 0 ${shade}` }}>
-                <ChestIcon type={ty} size={70} />
-                {n > 1 && <span style={{ position: 'absolute', top: 6, right: 7, fontSize: 12, fontWeight: 900, padding: '1px 7px', borderRadius: 99, background: 'rgba(0,0,0,.28)', color: '#fff' }}>×{n}</span>}
+              <div key={ty} onClick={() => openType(ty)} style={{ cursor: 'pointer' }}>
+                <div style={{ position: 'relative', height: 104, display: 'grid', placeItems: 'center', ...CALM_TILE }}>
+                  <ChestIcon type={ty} size={70} glow={false} />
+                  {k > 1 && <span style={{ position: 'absolute', top: 6, right: 7, fontSize: 11.5, fontWeight: 900, padding: '1px 7px', borderRadius: 99, background: '#26252f', color: '#fff' }}>×{k}</span>}
+                </div>
+                <div style={{ fontSize: 12, fontWeight: 800, color: '#d9d9e6', marginTop: 7, textAlign: 'center', lineHeight: 1.2 }}>{t('pw.chest.' + ty)}</div>
               </div>
             );
           })}
         </div>
       ) : (
         <>
-          <div style={{ fontSize: 13, color: '#b9b9c8', textAlign: 'center', margin: '4px 10px 12px', lineHeight: 1.45 }}>{t('pw.noChests')}</div>
-          <Chunky onClick={onStudy}>{t('pw.startSession')}</Chunky>
+          <div style={{ fontSize: 13, color: '#b9b9c8', textAlign: 'center', margin: '4px 10px 14px', lineHeight: 1.45 }}>{t('pw.noChests')}</div>
+          <Chunky pal={CALM_BTN} onClick={onStudy}>{t('pw.startSession')}</Chunky>
         </>
       )}
     </>
@@ -257,12 +222,9 @@ function Chests({ state, onOpenChest, onChances, onStudy }) {
 }
 
 // ---------- Album: every dog, "?" for the missing ones, breed sets ----------
-// Colour counters on top; each dog you have on its rarity's bright colour
-// (common green, rare blue, epic purple, legendary gold).
-const CHIP = (on, pal = ['#e6bcff', '#ce82ff', '#a568cc']) => ({ flex: 'none', height: 32, padding: '0 13px', borderRadius: 11, display: 'flex', alignItems: 'center', fontSize: 12.5, fontWeight: 900, cursor: 'pointer', marginBottom: 3, ...(on ? { background: pal[1], boxShadow: `0 3px 0 ${pal[2]}`, color: '#fff' } : { background: '#1a1825', boxShadow: '0 3px 0 #0f0e17', color: '#b9b9c8' }) });
-// The Album's top: your whole pack in one happy group photo (the favourite
-// in the middle, the rarest next to it), how many you have, how many are
-// still hiding, and your score.
+// Your pack on top (a group photo on a soft glow, how many you have, how
+// many are still hiding, your score); breeds as pills; every dog as a
+// calm dark tile with its name under it.
 function PackPhoto({ state, owned }) {
   const { t } = useLang();
   const fav = state.favorite && state.dogs[state.favorite] ? state.favorite : Object.keys(state.dogs)[0];
@@ -275,11 +237,11 @@ function PackPhoto({ state, owned }) {
   const hiding = DOGS.length - owned;
   const plural = (base, n) => t(base + '.' + pluralForm(n), { n });
   return (
-    <div style={{ position: 'relative', marginTop: 6, marginBottom: 5, borderRadius: 26, overflow: 'hidden', background: 'radial-gradient(circle at 50% 30%, #ffe680 0, #ffc800 50%, #e5a900 100%)', boxShadow: '0 5px 0 #c08608' }}>
-      {[[92, 9], [6, 50], [93, 46], [30, 44], [68, 47]].map(([x, y], i) => <span key={i} style={{ position: 'absolute', left: x + '%', top: y + '%', color: '#fff', opacity: 0.8 }}>✦</span>)}
+    <div style={{ position: 'relative', marginTop: 14, borderRadius: 24, overflow: 'hidden', background: '#141219', border: '1.5px solid #24232f' }}>
+      <div style={{ position: 'absolute', left: '50%', top: 40, width: 320, height: 220, marginLeft: -160, borderRadius: '50%', background: 'radial-gradient(ellipse, rgba(110,80,220,.38) 0, rgba(80,58,170,.14) 45%, transparent 70%)' }} />
       <div style={{ position: 'relative', padding: '14px 16px 0' }}>
-        <div style={{ fontSize: 12, fontWeight: 900, letterSpacing: '.1em', color: '#7a4d00' }}>{t('pw.pack.label').toUpperCase()}</div>
-        <div style={{ fontSize: 22, fontWeight: 900, color: '#fff', textShadow: '0 2px 0 rgba(0,0,0,.15)', lineHeight: 1.2 }}>{plural('pw.pack.title', owned)} 🎉</div>
+        <div style={{ fontSize: 11, fontWeight: 900, letterSpacing: '.1em', color: '#8a8a99' }}>{t('pw.pack.label').toUpperCase()}</div>
+        <div style={{ fontSize: 20, fontWeight: 900, lineHeight: 1.25, marginTop: 2 }}>{plural('pw.pack.title', owned)}</div>
       </div>
       <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'flex-end', height: 112, marginTop: 4 }}>
         {row.map((id, i) => {
@@ -292,16 +254,14 @@ function PackPhoto({ state, owned }) {
           );
         })}
       </div>
-      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px 12px', background: 'rgba(0,0,0,.14)' }}>
+      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px 14px', borderTop: '1px solid #24232f' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ height: 12, borderRadius: 99, background: 'rgba(255,255,255,.35)', overflow: 'hidden' }}>
-            <div style={{ width: (owned / DOGS.length) * 100 + '%', height: '100%', borderRadius: 99, background: '#fff' }} />
-          </div>
-          <div style={{ fontSize: 12, fontWeight: 900, marginTop: 5, color: '#fff', lineHeight: 1.3 }}>{hiding > 0 ? plural('pw.pack.hiding', hiding) : t('pw.pack.all')}</div>
+          <ThickBar pct={(owned / DOGS.length) * 100} height={10} />
+          <div style={{ fontSize: 12, fontWeight: 800, marginTop: 6, color: '#a3a3b3', lineHeight: 1.3 }}>{hiding > 0 ? plural('pw.pack.hiding', hiding) : t('pw.pack.all')}</div>
         </div>
-        <div style={{ flex: 'none', textAlign: 'center', padding: '5px 10px', borderRadius: 12, background: '#fff', color: '#c08608' }}>
-          <div style={{ fontSize: 15, fontWeight: 900 }}>⭐ {collectionScore(state)}</div>
-          <div style={{ fontSize: 10, fontWeight: 900 }}>{t('pw.score')}</div>
+        <div style={{ flex: 'none', textAlign: 'center' }}>
+          <div style={{ fontSize: 16, fontWeight: 900, color: '#ffd84d' }}>⭐ {collectionScore(state)}</div>
+          <div style={{ fontSize: 10.5, fontWeight: 800, color: '#8a8a99' }}>{t('pw.score')}</div>
         </div>
       </div>
     </div>
@@ -312,35 +272,34 @@ function Album({ state, onShowDog, onChances }) {
   const [breed, setBreed] = useState('all');
   const list = DOGS.filter((d) => breed === 'all' || d.breed === breed);
   const owned = Object.keys(state.dogs).length;
+  const name = (txt, dim) => <div style={{ fontSize: 11.5, fontWeight: 800, color: dim ? '#5f5f72' : '#d9d9e6', marginTop: 7, textAlign: 'center', lineHeight: 1.2 }}>{txt}</div>;
   return (
     <>
       <PackPhoto state={state} owned={owned} />
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 6 }}>
-        <span onClick={onChances} style={{ fontSize: 12.5, fontWeight: 700, color: '#a58cff', cursor: 'pointer' }}>{t('pw.chances')}</span>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', margin: '12px 2px 8px' }}>
+        <span onClick={onChances} style={{ fontSize: 12.5, fontWeight: 750, color: '#a58cff', cursor: 'pointer' }}>{t('pw.chances')}</span>
       </div>
-      <div style={{ display: 'flex', gap: 7, overflowX: 'auto', margin: '6px -16px 0', padding: '0 16px 2px' }}>
-        {['all', ...BREED_IDS].map((b) => (
-          <div key={b} onClick={() => setBreed(b)} style={CHIP(breed === b)}>{b === 'all' ? t('pw.all') : t('pw.breed.' + b)}</div>
-        ))}
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10, marginTop: 12 }}>
+      <Pills items={[['all', t('pw.all')], ...BREED_IDS.map((b) => [b, t('pw.breed.' + b)])]} value={breed} onChange={setBreed} />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12, marginTop: 14 }}>
         {list.map((d) => {
           const have = state.dogs[d.id];
-          const [light, base, shade] = RARITY_BRIGHT[d.rarity];
           return have ? (
-            <div key={d.id} onClick={() => onShowDog(d.id)} style={{ borderRadius: 18, padding: '6px 4px 8px', marginBottom: 4, background: `linear-gradient(160deg, ${light}, ${base})`, boxShadow: `0 4px 0 ${shade}`, display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'pointer' }}>
-              <DogThumb dogId={d.id} worn={state.outfits.worn[d.id]} size={84} />
-              <div style={{ fontSize: 11, fontWeight: 900, textAlign: 'center', lineHeight: 1.2, minHeight: 27, display: 'flex', alignItems: 'center', padding: '0 2px', color: '#fff', textShadow: '0 1px 1px rgba(0,0,0,.25)' }}>{dogName(t, d.id)}</div>
-              <Stars level={have.level} size={11} dim="rgba(255,255,255,.4)" />
+            <div key={d.id} onClick={() => onShowDog(d.id)} style={{ cursor: 'pointer' }}>
+              <div style={{ position: 'relative', height: 104, display: 'grid', placeItems: 'center', overflow: 'hidden', ...CALM_TILE }}>
+                <DogThumb dogId={d.id} worn={state.outfits.worn[d.id]} size={90} />
+                {state.favorite === d.id && <span style={{ position: 'absolute', top: 5, right: 8, fontSize: 13, color: '#ffd84d' }}>★</span>}
+              </div>
+              {name(dogName(t, d.id))}
+              <div style={{ textAlign: 'center', marginTop: 1 }}><Stars level={have.level} size={10} dim="#3a3a4a" /></div>
             </div>
           ) : (
-            <div key={d.id} style={{ borderRadius: 18, padding: '6px 4px 8px', marginBottom: 4, background: '#1a1825', boxShadow: '0 4px 0 #0f0e17', border: '2px dashed rgba(255,255,255,.07)', display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative' }}>
-              <div style={{ position: 'relative' }}>
-                <DogThumb dogId={d.id} silhouette size={80} />
-                <span style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 26, fontWeight: 900, color: '#6f6f80' }}>?</span>
+            <div key={d.id}>
+              <div style={{ position: 'relative', height: 104, display: 'grid', placeItems: 'center', overflow: 'hidden', ...CALM_TILE, background: '#121118' }}>
+                <div style={{ opacity: 0.85 }}><DogThumb dogId={d.id} silhouette size={84} /></div>
+                <span style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 24, fontWeight: 900, color: '#6f6f80' }}>?</span>
+                <span style={{ position: 'absolute', left: 9, bottom: 8, width: 7, height: 7, borderRadius: '50%', background: RARITY_COLOR[d.rarity] }} />
               </div>
-              <div style={{ fontSize: 11, fontWeight: 900, minHeight: 27, display: 'flex', alignItems: 'center', color: '#5f5f72' }}>???</div>
-              <span style={{ width: 8, height: 8, borderRadius: '50%', background: base }} />
+              {name('???', true)}
             </div>
           );
         })}
@@ -356,9 +315,9 @@ function Album({ state, onShowDog, onChances }) {
               <DogThumb dogId={all[0].id} silhouette={!have} size={40} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 13.5, fontWeight: 800 }}>{t('pw.breed.' + b)} <span style={{ color: '#8a8a99', fontWeight: 700 }}>{have}/{all.length}</span></div>
-                <div style={{ marginTop: 6 }}><ThickBar pct={(have / all.length) * 100} done={done} height={10} /></div>
+                <div style={{ marginTop: 6 }}><ThickBar pct={(have / all.length) * 100} done={done} height={8} /></div>
               </div>
-              {done ? <span style={{ fontSize: 13, fontWeight: 900, color: '#58cc02' }}>✓</span> : <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11.5, fontWeight: 800, color: '#ffd84d' }}><ChestIcon type="gold" size={24} />+200</span>}
+              {done ? <span style={{ fontSize: 13, fontWeight: 900, color: '#35d07f' }}>✓</span> : <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11.5, fontWeight: 800, color: '#ffd84d' }}><ChestIcon type="gold" size={24} glow={false} />+200</span>}
             </div>
           );
         })}
@@ -368,13 +327,12 @@ function Album({ state, onShowDog, onChances }) {
 }
 
 // ---------- Shop: today's outfits and chests, for coins only ----------
-const SET_PAL = { wizard: ['#a58cff', '#7c5cff', '#5b3ee0'], hero: ['#ff8a8a', '#ff4b4b', '#d62828'], pirate: ['#6fb4ff', '#2b7fe0', '#1d5fb0'], chef: ['#ffc06b', '#ff9600', '#d97a00'] };
-const GOLD = ['#ffe680', '#ffc800', '#e5a900'];
 function Shop({ pw }) {
   const { t } = useLang();
   const { state, update } = pw;
   const today = localDateKey();
   const offers = shopOffers(state, today);
+  const fav = state.favorite && state.dogs[state.favorite] ? state.favorite : Object.keys(state.dogs)[0];
   const [msg, setMsg] = useState(null);
   const [reveal, setReveal] = useState(null); // what was just bought (ShopReveal); chests open by themselves
   const buy = (fn, text, item) => {
@@ -388,22 +346,23 @@ function Shop({ pw }) {
     <>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, marginTop: 8 }}>
         <div style={{ fontSize: 17, fontWeight: 900 }}>{t('pw.shop.title')}</div>
-        <div style={{ fontSize: 12, fontWeight: 800, color: '#ff9600', whiteSpace: 'nowrap' }}>⏱ {t('pw.resetsIn', { n: hoursToMidnight() })}</div>
+        <div style={{ fontSize: 12, fontWeight: 800, color: '#8a8a99', whiteSpace: 'nowrap' }}>⏱ {t('pw.resetsIn', { n: hoursToMidnight() })}</div>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 12, marginTop: 12 }}>
         {offers.map((o) => {
           const own = state.outfits.owned.includes(o.id);
           const full = OUTFIT_BY_ID[o.id].price;
+          const slot = OUTFIT_BY_ID[o.id].slot;
           return (
-            <div key={o.id} style={{ position: 'relative', borderRadius: 20, padding: '12px 10px', marginBottom: 4, background: '#17141f', border: o.deal ? '2px solid #ff4b4b' : '2px solid rgba(255,255,255,.06)', boxShadow: o.deal ? '0 4px 0 #ea2b2b' : '0 4px 0 #0f0e17', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              {o.deal && <span style={{ position: 'absolute', top: -11, right: 10, fontSize: 11, fontWeight: 900, padding: '3px 8px', borderRadius: 8, background: '#ff4b4b', boxShadow: '0 2px 0 #ea2b2b', color: '#fff' }}>−50%</span>}
-              <div style={{ width: 78, height: 78, borderRadius: 22, background: o.deal ? '#ffe3e3' : '#ddeeff', display: 'grid', placeItems: 'center' }}><OutfitPic id={o.id} size={58} /></div>
-              <div style={{ fontSize: 13.5, fontWeight: 900, marginTop: 6, textAlign: 'center' }}>{t('pw.outfit.' + o.id)}</div>
-              <div style={{ fontSize: 11, color: '#8a8a99', marginTop: 1 }}>{t('pw.slot.' + OUTFIT_BY_ID[o.id].slot)}</div>
+            <div key={o.id} style={{ position: 'relative', padding: '12px 10px', display: 'flex', flexDirection: 'column', alignItems: 'center', ...CALM_TILE }}>
+              {o.deal && <span style={{ position: 'absolute', top: 8, right: 8, fontSize: 11, fontWeight: 900, padding: '2px 7px', borderRadius: 8, background: 'rgba(255,75,75,.14)', border: '1px solid rgba(255,75,75,.45)', color: '#ff8a8a' }}>−50%</span>}
+              <div style={{ width: 92, height: 92, display: 'grid', placeItems: 'center' }}><DogThumb dogId={fav} worn={{ ...(state.outfits.worn[fav] || {}), [slot]: o.id }} size={92} /></div>
+              <div style={{ fontSize: 13.5, fontWeight: 900, marginTop: 4, textAlign: 'center' }}>{t('pw.outfit.' + o.id)}</div>
+              <div style={{ fontSize: 11, color: '#8a8a99', marginTop: 1 }}>{t('pw.slot.' + slot)}</div>
               <div style={{ alignSelf: 'stretch', marginTop: 10 }}>
                 {own
-                  ? <div style={{ height: 40, borderRadius: 14, display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 900, color: '#58cc02', background: 'rgba(88,204,2,.1)' }}>✓ {t('pw.owned')}</div>
-                  : <Chunky disabled={state.coins < o.price} style={{ height: 40, fontSize: 14, padding: 0, gap: 5 }} onClick={() => buy((s) => buyOutfit(s, today, o.id), t('pw.shop.got', { name: t('pw.outfit.' + o.id) }), { kind: 'outfit', id: o.id })}>{o.deal && <s style={{ opacity: 0.7 }}>{full}</s>}<CoinIcon size={15} />{o.price}</Chunky>}
+                  ? <div style={{ height: 40, borderRadius: 14, display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 900, color: '#35d07f', background: 'rgba(53,208,127,.08)' }}>✓ {t('pw.owned')}</div>
+                  : <Chunky pal={CALM_BTN} disabled={state.coins < o.price} style={{ height: 40, fontSize: 14, padding: 0, gap: 5 }} onClick={() => buy((s) => buyOutfit(s, today, o.id), t('pw.shop.got', { name: t('pw.outfit.' + o.id) }), { kind: 'outfit', id: o.id })}>{o.deal && <s style={{ opacity: 0.7 }}>{full}</s>}<CoinIcon size={15} />{o.price}</Chunky>}
               </div>
             </div>
           );
@@ -412,18 +371,15 @@ function Shop({ pw }) {
       <OutfitSets state={state} today={today} buy={buy} update={update} />
       <div style={{ fontSize: 17, fontWeight: 900, marginTop: 22 }}>{t('pw.chests')}</div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 10 }}>
-        {['small', 'silver'].map((type) => {
-          const [, base, shade] = CHEST_BRIGHT[type];
-          return (
-            <div key={type} style={{ borderRadius: 22, padding: 12, marginBottom: 5, display: 'flex', flexDirection: 'column', alignItems: 'center', background: `linear-gradient(160deg, ${base}, ${shade})`, boxShadow: `0 5px 0 ${shade}` }}>
-              <ChestIcon type={type} size={88} />
-              <div style={{ fontSize: 13.5, fontWeight: 900, color: '#fff', marginTop: 4 }}>{t('pw.chest.' + type)}</div>
-              <div style={{ alignSelf: 'stretch', marginTop: 8 }}>
-                <Chunky pal={['#fff', '#fff', 'rgba(0,0,0,.2)']} text={shade} disabled={state.coins < CHEST_PRICE[type]} style={{ height: 40, fontSize: 14, padding: 0, gap: 5 }} onClick={() => buy((s) => buyChest(s, type), t('pw.shop.gotChest'))}><CoinIcon size={15} />{CHEST_PRICE[type]}</Chunky>
-              </div>
+        {['small', 'silver'].map((type) => (
+          <div key={type} style={{ padding: 12, display: 'flex', flexDirection: 'column', alignItems: 'center', ...CALM_TILE }}>
+            <ChestIcon type={type} size={80} glow={false} />
+            <div style={{ fontSize: 13.5, fontWeight: 900, marginTop: 4 }}>{t('pw.chest.' + type)}</div>
+            <div style={{ alignSelf: 'stretch', marginTop: 10 }}>
+              <Chunky pal={CALM_BTN} disabled={state.coins < CHEST_PRICE[type]} style={{ height: 40, fontSize: 14, padding: 0, gap: 5 }} onClick={() => buy((s) => buyChest(s, type), t('pw.shop.gotChest'))}><CoinIcon size={15} />{CHEST_PRICE[type]}</Chunky>
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
       {msg && <div style={{ marginTop: 12, fontSize: 13, fontWeight: 700, color: '#c9baff', textAlign: 'center' }}>{msg}</div>}
       <div style={{ fontSize: 11.5, color: '#77778a', textAlign: 'center', marginTop: 16, lineHeight: 1.45 }}>{t('pw.shop.note')}</div>
@@ -432,7 +388,7 @@ function Shop({ pw }) {
   );
 }
 
-// Full outfit sets, each on its own colour: the favourite dog wearing it,
+// Full outfit sets, each on a calm dark card: the favourite dog wearing it,
 // its parts (buy one by one) and the whole set for 25% less; once owned,
 // put it all on at once.
 function OutfitSets({ state, today, buy, update }) {
@@ -441,9 +397,9 @@ function OutfitSets({ state, today, buy, update }) {
   const wearingSet = fullSetOn(state, fav);
   return (
     <>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 22 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 24 }}>
         <span style={{ fontSize: 17, fontWeight: 900 }}>{t('pw.outfitSets')}</span>
-        <span style={{ fontSize: 11, fontWeight: 900, padding: '3px 7px', borderRadius: 7, background: '#ff9600', boxShadow: '0 2px 0 #e08500', color: '#fff' }}>−25%</span>
+        <span style={{ fontSize: 11, fontWeight: 900, padding: '2px 7px', borderRadius: 7, background: '#1d1830', border: '1px solid #8b6dff', color: '#c9baff' }}>−25%</span>
       </div>
       <div style={{ fontSize: 12.5, color: '#a3a3b3', marginTop: 4, lineHeight: 1.45 }}>{t('pw.outfitSetsSub')}</div>
       {OUTFIT_SETS.map((set) => {
@@ -452,38 +408,37 @@ function OutfitSets({ state, today, buy, update }) {
         const price = setPrice(state, set.id);
         const full = set.parts.filter((p) => !owned.includes(p)).reduce((a, p) => a + OUTFIT_BY_ID[p].price, 0);
         const worn = Object.fromEntries(set.parts.map((p) => [OUTFIT_BY_ID[p].slot, p]));
-        const [light, base, shade] = SET_PAL[set.id] || SET_PAL.wizard;
         return (
-          <div key={set.id} style={{ marginTop: 12, marginBottom: 5, borderRadius: 22, padding: 12, display: 'flex', gap: 12, alignItems: 'center', color: '#fff', background: `linear-gradient(160deg, ${light}, ${base} 55%, ${shade})`, boxShadow: `0 5px 0 ${shade}` }}>
-            <div style={{ width: 96, height: 96, borderRadius: 18, background: 'rgba(255,255,255,.2)', display: 'grid', placeItems: 'center', flex: 'none' }}>
+          <div key={set.id} style={{ marginTop: 12, padding: 12, display: 'flex', gap: 12, alignItems: 'center', ...CALM_TILE }}>
+            <div style={{ width: 96, height: 96, borderRadius: 16, background: 'radial-gradient(circle, rgba(110,80,220,.35), rgba(110,80,220,.06) 70%)', display: 'grid', placeItems: 'center', flex: 'none' }}>
               <DogThumb dogId={fav} worn={worn} size={92} />
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 16, fontWeight: 900 }}>{t('pw.set.' + set.id)}</div>
+              <div style={{ fontSize: 15.5, fontWeight: 900 }}>{t('pw.set.' + set.id)}</div>
               <div style={{ display: 'flex', gap: 6, marginTop: 7 }}>
                 {set.parts.map((p) => {
                   const own = owned.includes(p);
                   return (
                     <div key={p} onClick={own ? undefined : () => buy((s) => buyOutfit(s, today, p), t('pw.shop.got', { name: t('pw.outfit.' + p) }), { kind: 'outfit', id: p })} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, cursor: own ? 'default' : 'pointer' }}>
-                      <div style={{ width: '100%', height: 40, borderRadius: 11, background: own ? 'rgba(255,255,255,.9)' : 'rgba(255,255,255,.2)', display: 'grid', placeItems: 'center' }}>
-                        <OutfitPic id={p} size={32} style={own ? undefined : { opacity: 0.6 }} />
+                      <div style={{ width: '100%', height: 40, borderRadius: 11, background: own ? '#e9e6f5' : '#2a2836', display: 'grid', placeItems: 'center' }}>
+                        <OutfitPic id={p} size={32} style={own ? undefined : { opacity: 0.75 }} />
                       </div>
                       {own
-                        ? <span style={{ fontSize: 10.5, fontWeight: 900 }}>✓</span>
-                        : <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 10.5, fontWeight: 900 }}><CoinIcon size={11} />{OUTFIT_BY_ID[p].price}</span>}
+                        ? <span style={{ fontSize: 10.5, fontWeight: 900, color: '#35d07f' }}>✓</span>
+                        : <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 10.5, fontWeight: 900, color: '#d9d9e6' }}><CoinIcon size={11} />{OUTFIT_BY_ID[p].price}</span>}
                     </div>
                   );
                 })}
               </div>
               <div style={{ marginTop: 8 }}>
                 {!all && (
-                  <Chunky pal={GOLD} text="#5a3d00" disabled={state.coins < price} style={{ height: 38, fontSize: 12.5, padding: '0 8px', gap: 5, letterSpacing: '.03em' }} onClick={() => buy((s) => buySet(s, set.id), t('pw.shop.got', { name: t('pw.set.' + set.id) }), { kind: 'set', id: set.id })}>
+                  <Chunky pal={CALM_BTN} disabled={state.coins < price} style={{ height: 38, fontSize: 12.5, padding: '0 8px', gap: 5, letterSpacing: '.03em' }} onClick={() => buy((s) => buySet(s, set.id), t('pw.shop.got', { name: t('pw.set.' + set.id) }), { kind: 'set', id: set.id })}>
                     {t('pw.buySet')} · <s style={{ opacity: 0.6 }}>{full}</s> <CoinIcon size={14} /> {price}
                   </Chunky>
                 )}
                 {all && (wearingSet === set.id
-                  ? <div style={{ height: 38, borderRadius: 14, display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 900, background: 'rgba(255,255,255,.22)' }}>✓ {t('pw.wearing')}</div>
-                  : <Chunky pal={['#fff', '#fff', 'rgba(0,0,0,.2)']} text={shade} style={{ height: 38, fontSize: 13 }} onClick={() => update((s) => wearSet(s, fav, set.id))}>{t('pw.wearSet')}</Chunky>)}
+                  ? <div style={{ height: 38, borderRadius: 14, display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 900, color: '#c9baff', background: '#1d1830' }}>✓ {t('pw.wearing')}</div>
+                  : <Chunky pal={CALM_BTN} style={{ height: 38, fontSize: 13 }} onClick={() => update((s) => wearSet(s, fav, set.id))}>{t('pw.wearSet')}</Chunky>)}
               </div>
             </div>
           </div>
@@ -500,23 +455,23 @@ function Friends({ state }) {
   const others = Object.keys(state.dogs).filter((id) => id !== fav && DOG_BY_ID[id]);
   const left = others[0] || 'corgi-red';
   const right = others[1] || 'husky-grey';
-  const rows = [['🤝', 'pw.friends.f1', ['#7fd6ff', '#1cb0f6', '#1899d6']], ['🏆', 'pw.friends.f2', GOLD], ['🖐️', 'pw.friends.f3', ['#ffc06b', '#ff9600', '#e08500']]];
+  const rows = [['🤝', 'pw.friends.f1'], ['🏆', 'pw.friends.f2'], ['🖐️', 'pw.friends.f3']];
   return (
     <>
-      <div style={{ position: 'relative', height: 230, marginTop: 14, marginBottom: 5, borderRadius: 28, overflow: 'hidden', background: 'radial-gradient(circle at 50% 40%, #9be35a 0, #58cc02 50%, #46a302 100%)', boxShadow: '0 5px 0 #3e8f00' }}>
-        {[[8, 14], [88, 12], [20, 78], [80, 74]].map(([x, y], i) => <span key={i} style={{ position: 'absolute', left: x + '%', top: y + '%', color: '#fff', opacity: 0.75 }}>✦</span>)}
-        <div style={{ position: 'absolute', left: 12, bottom: 10 }}><DogThumb dogId={left} worn={state.outfits.worn[left]} size={112} /></div>
-        <div style={{ position: 'absolute', left: '50%', bottom: 14, marginLeft: -76 }}><DogThumb dogId={fav} worn={state.outfits.worn[fav]} size={152} /></div>
-        <div style={{ position: 'absolute', right: 12, bottom: 10 }}><DogThumb dogId={right} worn={state.outfits.worn[right]} size={112} /></div>
+      <div style={{ position: 'relative', height: 210, marginTop: 10 }}>
+        <div style={{ position: 'absolute', left: '50%', top: '50%', width: 340, height: 260, marginLeft: -170, marginTop: -140, borderRadius: '50%', background: 'radial-gradient(ellipse, rgba(110,80,220,.4) 0, rgba(80,58,170,.15) 45%, transparent 70%)' }} />
+        <div style={{ position: 'absolute', left: 6, bottom: 4 }}><DogThumb dogId={left} worn={state.outfits.worn[left]} size={108} /></div>
+        <div style={{ position: 'absolute', left: '50%', bottom: 8, marginLeft: -74 }}><DogThumb dogId={fav} worn={state.outfits.worn[fav]} size={148} /></div>
+        <div style={{ position: 'absolute', right: 6, bottom: 4 }}><DogThumb dogId={right} worn={state.outfits.worn[right]} size={108} /></div>
       </div>
-      <div style={{ textAlign: 'center', marginTop: 16 }}>
-        <div style={{ fontSize: 23, fontWeight: 900 }}>{t('pw.friends.head')}</div>
-        <div style={{ display: 'inline-block', marginTop: 8, fontSize: 11.5, fontWeight: 900, letterSpacing: '.1em', color: '#fff', padding: '5px 12px', borderRadius: 10, background: '#ce82ff', boxShadow: '0 3px 0 #a568cc' }}>{t('pw.soon').toUpperCase()}</div>
+      <div style={{ textAlign: 'center', marginTop: 12 }}>
+        <div style={{ fontSize: 22, fontWeight: 900 }}>{t('pw.friends.head')}</div>
+        <div style={{ display: 'inline-block', marginTop: 8, fontSize: 11, fontWeight: 900, letterSpacing: '.1em', color: '#c9baff', padding: '4px 11px', borderRadius: 99, background: '#1d1830', border: '1px solid #8b6dff' }}>{t('pw.soon').toUpperCase()}</div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 18 }}>
-        {rows.map(([e, k, pal]) => (
-          <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 18, marginBottom: 4, background: '#17141f', boxShadow: '0 4px 0 #0f0e17' }}>
-            <div style={{ width: 42, height: 42, borderRadius: 14, flex: 'none', display: 'grid', placeItems: 'center', fontSize: 20, background: pal[1], boxShadow: `0 3px 0 ${pal[2]}` }}>{e}</div>
+        {rows.map(([e, k]) => (
+          <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 14px', ...CALM_TILE, borderRadius: 18 }}>
+            <div style={{ width: 40, height: 40, borderRadius: 13, flex: 'none', display: 'grid', placeItems: 'center', fontSize: 20, background: '#1f1d29' }}>{e}</div>
             <div style={{ fontSize: 14.5, fontWeight: 800 }}>{t(k)}</div>
           </div>
         ))}

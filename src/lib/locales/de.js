@@ -1318,6 +1318,7 @@ export default {
   "pw.todayMissions": "Heutige Missionen",
   "pw.seeAll": "Alle",
   "pw.live.title": "Wo wohnt er?",
+  "pw.tab.lives": "Wohnt in",
   "pw.live.pick": "Bis zu {n} wählen",
   "pw.live.full": "Voll",
   "pw.live.note": "Jeder Bildschirm zeigt bis zu {n} Hunde. Dein Liebling wohnt immer auf Start.",

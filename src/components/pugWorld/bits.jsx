@@ -168,3 +168,72 @@ export function ColorStage({ rarity, pal, onTap, onTrick, height = 300, flat = f
     </div>
   );
 }
+
+// ---------- the calm look ----------
+// The big dog on a dark stage with a soft purple glow behind it (no box:
+// it fades into the page). `onTap`: the dog jumps; `onTrick`: a small
+// round ✦ button on the right; `children`: the dog.
+export function GlowStage({ height = 250, onTap, onTrick, children, style }) {
+  const { t } = useLang();
+  return (
+    <div onClick={onTap} style={{ position: 'relative', height, cursor: onTap ? 'pointer' : 'default', ...style }}>
+      <div style={{ position: 'absolute', left: '50%', top: '50%', width: 340, height: 340, marginLeft: -170, marginTop: -180, borderRadius: '50%', background: 'radial-gradient(circle, rgba(110,80,220,.42) 0, rgba(80,58,170,.18) 42%, transparent 70%)', pointerEvents: 'none' }} />
+      <div style={{ position: 'absolute', left: '50%', bottom: 12, width: 150, height: 16, marginLeft: -75, borderRadius: '50%', background: 'rgba(0,0,0,.35)' }} />
+      <div style={{ position: 'absolute', left: '50%', top: 0, bottom: 4, width: height - 10, marginLeft: -(height - 10) / 2 }}>{children}</div>
+      {onTrick && (
+        <div onClick={(e) => { e.stopPropagation(); onTrick(); }} aria-label={t('pw.trick')} role="button" style={{ position: 'absolute', right: 0, bottom: 14, width: 44, height: 44, borderRadius: '50%', background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.1)', display: 'grid', placeItems: 'center', cursor: 'pointer' }}>
+          <SparkleIcon size={20} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+// The dog's name with its stars, power and rarity, centred under the stage.
+export function DogTitle({ name, level, power, rarity }) {
+  const { t } = useLang();
+  return (
+    <div style={{ textAlign: 'center' }}>
+      <div style={{ fontSize: 21, fontWeight: 900, letterSpacing: '-.01em', lineHeight: 1.2 }}>{name}</div>
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 4, fontSize: 12.5, fontWeight: 800, color: '#a3a3b3', flexWrap: 'wrap' }}>
+        <Stars level={level} size={13} dim="#3a3a4a" />
+        {power != null && <span>· ⚡ {power}</span>}
+        {rarity && <span>· <span style={{ color: RARITY_COLOR[rarity] }}>{t('pw.rarity.' + rarity)}</span></span>}
+      </div>
+    </div>
+  );
+}
+
+// A purple check in a tile's corner (the chosen one).
+export function CheckBadge({ style }) {
+  return (
+    <span style={{ position: 'absolute', top: 6, right: 6, width: 20, height: 20, borderRadius: '50%', background: '#8b6dff', display: 'grid', placeItems: 'center', ...style }}>
+      <svg width="11" height="9" viewBox="0 0 13 11"><path d="M1 5.6L4.6 9.4 12 1.6" stroke="#fff" strokeWidth="2.4" fill="none" strokeLinecap="round" /></svg>
+    </span>
+  );
+}
+
+// Round pills (the chosen one white): outfit slots, breeds…
+export function Pills({ items, value, onChange, style }) {
+  return (
+    <div style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -16px', padding: '0 16px 2px', ...style }}>
+      {items.map(([id, label]) => (
+        <div key={id} onClick={() => onChange(id)} style={{ flex: 'none', padding: '7px 13px', borderRadius: 99, fontSize: 12.5, fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap', ...(id === value ? { background: '#fff', color: '#2a2440' } : { background: '#1a1824', color: '#b9b9c8' }) }}>{label}</div>
+      ))}
+    </div>
+  );
+}
+
+// Tabs with a purple line under the open one.
+export function LineTabs({ items, value, onChange }) {
+  return (
+    <div style={{ display: 'flex', borderBottom: '2px solid #22212c' }}>
+      {items.map(([id, label]) => {
+        const on = id === value;
+        return (
+          <div key={id} onClick={() => onChange(id)} role="tab" aria-selected={on} style={{ flex: 1, minWidth: 0, textAlign: 'center', padding: '6px 2px 11px', marginBottom: -2, fontSize: 12.5, fontWeight: 900, letterSpacing: '.06em', textTransform: 'uppercase', cursor: 'pointer', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: on ? '#a58cff' : '#6f6f80', borderBottom: on ? '3px solid #8b6dff' : '3px solid transparent' }}>{label}</div>
+        );
+      })}
+    </div>
+  );
+}

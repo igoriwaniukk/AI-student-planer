@@ -6,9 +6,9 @@ import Dog2D from './Dog2D';
 import Wardrobe from './Wardrobe';
 import { CoinIcon } from './icons';
 import { dogName } from './names';
-import { RarityPill, Stars, TopBar, Chunky, ColorStage } from './bits';
+import { TopBar, Chunky, GlowStage, DogTitle, CheckBadge } from './bits';
 import { ThickBar } from './missionBits';
-import { CARD } from './theme';
+import { CALM_BTN, CALM_TILE, CALM_ON } from './theme';
 
 // One dog up close: tap it to jump, a trick, outfits, set as favourite, its level
 // (copies towards the next star), power and perk, and which screens it lives on.
@@ -28,38 +28,33 @@ export default function DogShowcase({ pw, dogId, onClose, onShop }) {
     <div style={{ position: 'absolute', inset: 0, zIndex: 5, background: '#08080c', display: 'flex', flexDirection: 'column', paddingTop: 'var(--top-pad)', animation: 'fadeUp .2s ease both' }}>
       <TopBar title={dogName(t, dogId)} onBack={onClose} back="‹" />
       <div style={{ flex: 1, overflowY: 'auto', padding: '0 16px calc(var(--safe-bottom) + 24px)' }}>
-        <div style={{ marginTop: 6 }}>
-          <ColorStage rarity={dog.rarity} height={280} onTap={() => setJump((k) => k + 1)} onTrick={() => setTrick((k) => k + 1)}>
-            <Dog2D dogId={dogId} worn={worn} trickKey={trick} happyKey={jump} />
-          </ColorStage>
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 10, marginTop: 12 }}>
-          <RarityPill rarity={dog.rarity} solid />
-          <Stars level={have.level} size={18} />
-        </div>
+        <GlowStage height={240} onTap={() => setJump((k) => k + 1)} onTrick={() => setTrick((k) => k + 1)}>
+          <Dog2D dogId={dogId} worn={worn} trickKey={trick} happyKey={jump} />
+        </GlowStage>
+        <DogTitle name={dogName(t, dogId)} level={have.level} rarity={dog.rarity} />
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginTop: 14 }}>
-          <Stat pal={['#ffc06b', '#ff9600', '#e08500']} label={t('pw.powerLabel')} value={'⚡ ' + dogPower(dogId, have.level)} />
-          <Stat pal={['#7fd6ff', '#1cb0f6', '#1899d6']} label={t('pw.level')} value={need ? `${have.copies} / ${need}` : t('pw.max')} />
-          <Stat pal={['#9be35a', '#58cc02', '#46a302']} label={t('pw.perk')} value={perk ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>+{perk}% <CoinIcon size={15} /></span> : '—'} />
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginTop: 16 }}>
+          <Stat label={t('pw.powerLabel')} value={'⚡ ' + dogPower(dogId, have.level)} />
+          <Stat label={t('pw.level')} value={need ? `${have.copies} / ${need}` : t('pw.max')} />
+          <Stat label={t('pw.perk')} value={perk ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>+{perk}% <CoinIcon size={15} /></span> : '—'} />
         </div>
         {need > 0 && (
           <div style={{ marginTop: 14 }}>
             <div style={{ fontSize: 12, fontWeight: 800, color: '#b9b9c8', marginBottom: 6 }}>{t('pw.res.copyDetail', { n: have.copies, total: need })}</div>
-            <ThickBar pct={(have.copies / need) * 100} height={14} />
+            <ThickBar pct={(have.copies / need) * 100} height={12} />
           </div>
         )}
 
         <div style={{ marginTop: 18 }}>
           {fav ? (
-            <div style={{ height: 50, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 900, letterSpacing: '.04em', color: '#ffd84d', background: 'rgba(255,200,0,.12)', border: '2px solid rgba(255,200,0,.5)' }}>★ {t('pw.isFavorite')}</div>
+            <div style={{ height: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 900, color: '#ffd84d', ...CALM_TILE, borderRadius: 16 }}>★ {t('pw.isFavorite')}</div>
           ) : (
-            <Chunky pal={['#ffe680', '#ffc800', '#e5a900']} text="#5a3d00" onClick={() => update((s) => ({ ...s, favorite: dogId }))}>☆ {t('pw.setFavorite')}</Chunky>
+            <Chunky pal={CALM_BTN} onClick={() => update((s) => ({ ...s, favorite: dogId }))}>☆ {t('pw.setFavorite')}</Chunky>
           )}
         </div>
 
-        <Places state={state} dogId={dogId} update={update} />
-        <Wardrobe state={state} dogId={dogId} update={update} onShop={onShop} />
+        <Places state={state} dogId={dogId} update={update} style={{ marginTop: 26 }} />
+        <Wardrobe state={state} dogId={dogId} update={update} onShop={onShop} title style={{ marginTop: 26 }} />
       </div>
     </div>
   );
@@ -75,18 +70,20 @@ const PLACE_ICON = {
   focus: (c) => <><circle cx="11" cy="12" r="7" stroke={c} strokeWidth="1.5" /><path d="M11 8.4V12l2.4 1.6M8.6 2.6h4.8" stroke={c} strokeWidth="1.5" strokeLinecap="round" /></>,
   none: (c) => <path d="M6 11h10" stroke={c} strokeWidth="1.6" strokeLinecap="round" />,
 };
-export function Places({ state, dogId, update }) {
+export function Places({ state, dogId, update, title = true, style }) {
   const { t } = useLang();
   const fav = state.favorite === dogId;
   const mine = placesOf(state, dogId);
   const tiles = [...PLACES, 'none'];
   return (
-    <div style={{ ...CARD, marginTop: 14 }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
-        <div style={{ fontSize: 16, fontWeight: 900 }}>{t('pw.live.title')}</div>
-        <div style={{ fontSize: 11.5, color: '#8a8a99' }}>{t('pw.live.pick', { n: DOG_MAX_PLACES })}</div>
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 8, marginTop: 12 }}>
+    <div style={style}>
+      {title && (
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
+          <div style={{ fontSize: 17, fontWeight: 900 }}>{t('pw.live.title')}</div>
+          <div style={{ fontSize: 11.5, color: '#8a8a99' }}>{t('pw.live.pick', { n: DOG_MAX_PLACES })}</div>
+        </div>
+      )}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10 }}>
         {tiles.map((p) => {
           const on = p === 'none' ? !mine.length && !fav : (p === 'home' && fav) || mine.includes(p);
           const locked = p === 'home' && fav;
@@ -95,11 +92,11 @@ export function Places({ state, dogId, update }) {
             <div
               key={p}
               onClick={locked || blocked ? undefined : () => update((s) => togglePlace(s, dogId, p === 'none' ? null : p))}
-              style={{ position: 'relative', height: 64, borderRadius: 15, marginBottom: 4, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 5, cursor: locked || blocked ? 'default' : 'pointer', ...(on ? { background: '#7c5cff', boxShadow: '0 4px 0 #5b3ee0' } : { background: '#1d1a27', boxShadow: '0 4px 0 #0f0e17' }), opacity: blocked ? 0.4 : 1 }}
+              style={{ position: 'relative', height: 72, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, cursor: locked || blocked ? 'default' : 'pointer', ...CALM_TILE, borderRadius: 18, ...(on ? CALM_ON : null), opacity: blocked ? 0.4 : 1 }}
             >
-              <svg width="22" height="22" viewBox="0 0 22 22" fill="none">{PLACE_ICON[p](on ? '#fff' : '#8a8a99')}</svg>
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none">{PLACE_ICON[p](on ? '#c9baff' : '#8a8a99')}</svg>
               <span style={{ fontSize: 12, fontWeight: 750, color: on ? '#fff' : '#b9b9c8', textAlign: 'center', lineHeight: 1.15, padding: '0 4px' }}>{t('pw.place.' + p)}</span>
-              {on && p !== 'none' && <span style={{ position: 'absolute', top: 6, right: 7, width: 17, height: 17, borderRadius: '50%', background: '#fff', color: '#5b3ee0', display: 'grid', placeItems: 'center', fontSize: 10, fontWeight: 900 }}>✓</span>}
+              {on && p !== 'none' && <CheckBadge />}
             </div>
           );
         })}
@@ -109,11 +106,11 @@ export function Places({ state, dogId, update }) {
   );
 }
 
-function Stat({ label, value, pal }) {
+function Stat({ label, value }) {
   return (
-    <div style={{ borderRadius: 18, padding: '10px 6px 11px', textAlign: 'center', color: '#fff', background: `linear-gradient(160deg, ${pal[1]}, ${pal[2]})`, boxShadow: `0 4px 0 ${pal[2]}`, marginBottom: 4 }}>
-      <div style={{ fontSize: 11.5, fontWeight: 900, opacity: 0.92 }}>{label}</div>
-      <div style={{ fontSize: 18, fontWeight: 900, marginTop: 3 }}>{value}</div>
+    <div style={{ ...CALM_TILE, borderRadius: 18, padding: '10px 6px 11px', textAlign: 'center' }}>
+      <div style={{ fontSize: 11.5, fontWeight: 800, color: '#8a8a99' }}>{label}</div>
+      <div style={{ fontSize: 17, fontWeight: 900, marginTop: 3 }}>{value}</div>
     </div>
   );
 }

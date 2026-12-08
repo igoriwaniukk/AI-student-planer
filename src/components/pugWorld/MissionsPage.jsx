@@ -7,7 +7,7 @@ import { BackButton } from '../ui';
 import DogThumb from './DogThumb';
 import ChestIcon from './Chest';
 import { CoinPill } from './bits';
-import { RARITY_BRIGHT } from './theme';
+import { CALM_TILE, CALM_ON } from './theme';
 import { dogName } from './names';
 import { EARN_ICON, hoursToMidnight } from './missionUtil';
 import { StreakGoal } from '../StreakScreen';
@@ -61,10 +61,10 @@ export default function MissionsPage({ pw, onBack, streak = 0, onDo, onStreak })
           </div>
           <div style={{ display: 'flex', gap: 10, overflowX: 'auto', margin: '0 -16px', padding: '4px 16px 6px' }}>
             {dogs.map((id) => {
-              const [light, base, shade] = RARITY_BRIGHT[DOG_BY_ID[id].rarity];
+              const on = id === state.favorite;
               return (
                 <div key={id} onClick={() => openPugWorld({ dog: id })} style={{ flex: 'none', width: 80, textAlign: 'center', cursor: 'pointer' }}>
-                  <div style={{ width: 80, height: 80, borderRadius: 20, background: `linear-gradient(160deg, ${light}, ${base})`, boxShadow: `0 4px 0 ${shade}${id === state.favorite ? ', 0 0 0 3px #08080c, 0 0 0 5.5px #ffc800' : ''}`, display: 'grid', placeItems: 'center', overflow: 'hidden' }}>
+                  <div style={{ width: 80, height: 80, display: 'grid', placeItems: 'center', overflow: 'hidden', boxSizing: 'border-box', ...CALM_TILE, ...(on ? CALM_ON : null) }}>
                     <DogThumb dogId={id} worn={state.outfits.worn[id]} size={76} />
                   </div>
                   <div style={{ fontSize: 11, fontWeight: 800, marginTop: 8, lineHeight: 1.2, color: '#d9d9e6' }}>{dogName(t, id)}</div>

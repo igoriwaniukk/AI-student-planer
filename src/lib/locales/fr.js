@@ -1318,6 +1318,7 @@ export default {
   "pw.todayMissions": "Missions du jour",
   "pw.seeAll": "Tout voir",
   "pw.live.title": "Où vit-il ?",
+  "pw.tab.lives": "Habite",
   "pw.live.pick": "Choisis-en {n} max.",
   "pw.live.full": "Complet",
   "pw.live.note": "Chaque écran affiche jusqu'à {n} chiens. Ton favori vit toujours sur Accueil.",

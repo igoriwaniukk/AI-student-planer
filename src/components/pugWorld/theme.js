@@ -2,6 +2,13 @@
 export const CARD = { padding: 15, borderRadius: 20, background: '#141219', border: '1.5px solid #24232f' };
 export const PURPLE = 'linear-gradient(160deg,#8b6dff,#6d4dff)';
 
+// The calm look (My dogs, Album, Shop, Friends, a dog up close): dark tiles
+// with a thin edge; the chosen one gets a purple edge and a purple check.
+export const CALM_TILE = { background: '#17161f', border: '2px solid #26252f', borderRadius: 20 };
+export const CALM_ON = { background: '#1d1830', border: '2px solid #8b6dff' };
+export const CALM_PANEL = '#121118';
+export const CALM_BTN = ['#a58cff', '#8b6dff', '#6d4dff'];
+
 // The chests: small (wood), silver, gold, epic (purple).
 export const CHEST_COLORS = {
   small: { lid: '#d39456', body: '#b97a3f', band: '#7a4c22', glow: 'rgba(211,148,86,.35)' },
