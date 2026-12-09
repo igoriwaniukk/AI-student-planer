@@ -107,10 +107,10 @@ function Starter({ onPick }) {
         </div>
         <Stage height={270}><Dog2D dogId={pick} /></Stage>
         <div style={{ textAlign: 'center', fontSize: 18, fontWeight: 750 }}>{dogName(t, pick)}</div>
-        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${STARTERS.length},1fr)`, gap: 8, marginTop: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${STARTERS.length},1fr)`, gap: 10, marginTop: 16 }}>
           {STARTERS.map((id) => (
             <div key={id} onClick={() => setPick(id)} style={{ borderRadius: 18, padding: '8px 4px 10px', cursor: 'pointer', background: pick === id ? 'rgba(139,109,255,.14)' : 'rgba(255,255,255,.035)', border: pick === id ? '2px solid #8b6dff' : '1px solid rgba(255,255,255,.08)', margin: pick === id ? 0 : 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <DogThumb dogId={id} size={72} />
+              <DogThumb dogId={id} size={84} />
               <div style={{ fontSize: 11.5, fontWeight: 700, textAlign: 'center', marginTop: 2 }}>{t('pw.breed.' + DOG_BY_ID[id].breed)}</div>
             </div>
           ))}
