@@ -148,7 +148,7 @@ function StreakCard({ streak, best, doneToday, selectedDay, onSelectDay, eventDa
   return (
     // No data-perch: little dogs standing on this card would cover the stats
     // bar above it, so they stand on the cards further down instead.
-    <div style={{
+    <div data-snow="" style={{
       marginTop: 14, padding: '16px 14px 10px', borderRadius: 22,
       border: isPremium ? '1px solid rgba(245,196,81,.55)' : '1px solid rgba(255,255,255,.07)',
       boxShadow: isPremium ? '0 0 26px rgba(245,196,81,.16)' : 'none',
@@ -277,7 +277,7 @@ function NextSessionCard({ planner }) {
   // once it's actually running (or paused mid-way), that's already been
   // acted on, so the pulsing stops until a new session takes its place.
   const box = (children, glow = true) => (
-    <div style={{ marginTop: 18, padding: 16, borderRadius: 20, border: '1.5px solid rgba(124,92,255,.55)', background: 'linear-gradient(165deg,rgba(124,92,255,.13),rgba(124,92,255,.03))', animation: glow ? 'cardGlowPulse 3.4s ease-in-out infinite' : 'none', '--glow-color': 'rgba(124,92,255,.5)' }}>
+    <div data-snow="" style={{ marginTop: 18, padding: 16, borderRadius: 20, border: '1.5px solid rgba(124,92,255,.55)', background: 'linear-gradient(165deg,rgba(124,92,255,.13),rgba(124,92,255,.03))', animation: glow ? 'cardGlowPulse 3.4s ease-in-out infinite' : 'none', '--glow-color': 'rgba(124,92,255,.5)' }}>
       {children}
     </div>
   );
@@ -373,7 +373,7 @@ function RunningSessionCard({ planner, d }) {
   const now = useNow(true);
   const c = sessionClock(state, now);
   return (
-    <div style={{ marginTop: 18, padding: 16, borderRadius: 20, border: '1.5px solid rgba(124,92,255,.55)', background: 'linear-gradient(165deg,rgba(124,92,255,.13),rgba(124,92,255,.03))', display: 'flex', alignItems: 'center', gap: 13 }}>
+    <div data-snow="" style={{ marginTop: 18, padding: 16, borderRadius: 20, border: '1.5px solid rgba(124,92,255,.55)', background: 'linear-gradient(165deg,rgba(124,92,255,.13),rgba(124,92,255,.03))', display: 'flex', alignItems: 'center', gap: 13 }}>
       <div style={{ width: 46, height: 46, borderRadius: '50%', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, background: 'radial-gradient(circle at 40% 35%,#b9a6ff,#8b6dff)', opacity: c.paused ? 0.55 : 1 }}>{iconForTask(d)}</div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 9.5, fontWeight: 750, letterSpacing: '.1em', color: c.paused ? '#f5a524' : '#c9baff' }}>{c.paused ? t('home.paused').toUpperCase() : t('home.sessionInProgress')}</div>
@@ -404,7 +404,7 @@ function DayPlanPlaceholder({ info, day, planner }) {
     </div>
   );
   return (
-    <div style={{ marginTop: 18, padding: 16, borderRadius: 20, border: '1.5px solid rgba(124,92,255,.55)', background: 'linear-gradient(165deg,rgba(124,92,255,.13),rgba(124,92,255,.03))' }}>
+    <div data-snow="" style={{ marginTop: 18, padding: 16, borderRadius: 20, border: '1.5px solid rgba(124,92,255,.55)', background: 'linear-gradient(165deg,rgba(124,92,255,.13),rgba(124,92,255,.03))' }}>
       <div style={{ fontSize: 13, fontWeight: 650, color: '#c9baff' }}>{t(DAY_KEY[info.label]) || info.label}, {info.monthDay}</div>
       <div style={{ fontSize: 15, fontWeight: 700, marginTop: 8, lineHeight: 1.3 }}>
         {draft && plannable ? t('home.draftReadyForDay') : ready ? t('home.planReadyForDay_' + pluralForm(count), { n: count }) : plannable ? t('home.noPlanForDay') : t('home.planLater')}
@@ -568,7 +568,7 @@ function WeekCard({ planner, streak }) {
     </div>
   );
   return (
-    <div data-perch="" style={{ marginTop: 12, padding: 15, borderRadius: 18, background: 'rgba(255,255,255,.035)', border: '1px solid rgba(255,255,255,.07)' }}>
+    <div data-perch="" data-snow="" style={{ marginTop: 12, padding: 15, borderRadius: 18, background: 'rgba(255,255,255,.035)', border: '1px solid rgba(255,255,255,.07)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
         <div style={{ fontSize: 10, fontWeight: 750, letterSpacing: '.1em', color: '#7a7a8a' }}>{t('week.title')}</div>
         <span style={{ fontSize: 11.5, color: '#8a8a99' }}>{range}</span>
@@ -762,7 +762,7 @@ export default function Home({ planner, studentName, profilePhoto, studyHistory 
       </div>
       {showRestart && <RestartCard reason={restartReason} planner={planner} onDismiss={() => setDismissedRestart(restartReason.key)} />}
 
-      <div id="today-tasks" data-perch="" style={{ marginTop: 12, padding: 15, borderRadius: 18, background: 'rgba(255,255,255,.035)', border: '1px solid rgba(255,255,255,.07)' }}>
+      <div id="today-tasks" data-perch="" data-snow="" style={{ marginTop: 12, padding: 15, borderRadius: 18, background: 'rgba(255,255,255,.035)', border: '1px solid rgba(255,255,255,.07)' }}>
         <TodayChecklist
           planner={planner} day={viewDay}
           heading={isRealDay ? t('home.todayTasks') : t('home.tasksForDay', { date: (t(DAY_KEY[info.label] + '.short') || info.short) + ' ' + info.monthDay })}

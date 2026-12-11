@@ -39,6 +39,7 @@ import { usePugWorld } from './hooks/usePugWorld';
 import PugWorld from './components/pugWorld/PugWorld';
 import MissionsPage from './components/pugWorld/MissionsPage';
 import FestivePage from './components/pugWorld/FestivePage';
+import FestiveBackdrop from './components/FestiveBackdrop';
 import { SessionReward, EarnedChest } from './components/pugWorld/PugWorldCard';
 import RewardFx from './components/pugWorld/RewardFx';
 import { LanguageProvider } from './lib/LanguageContext';
@@ -370,6 +371,7 @@ function MainApp({ name, setName, profilePhoto, setProfilePhoto, activities, set
 
   return (
     <div className={'app-shell' + (showRunningBar ? ' session-running' : '')}>
+      <FestiveBackdrop tabBar={TAB_SCREENS.has(screen)} />
       {screen === 'home' && (
         <Home
           planner={planner}
