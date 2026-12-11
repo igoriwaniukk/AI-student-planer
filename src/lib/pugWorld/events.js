@@ -27,6 +27,7 @@ export function setPugPreview(on) {
 }
 // openPugWorld() opens My dogs; openPugWorld('shop') a tab of it;
 // openPugWorld({ chest: id }) straight into that chest; openPugWorld({ dog: id })
-// that dog up close. openMissions() opens the Missions page.
+// that dog up close. openMissions() opens the Missions page;
+// openPugWorld({ page: 'event' }) the holiday event page.
 export const openPugWorld = (opts) => window.dispatchEvent(new CustomEvent(PUG_OPEN_EVENT, { detail: typeof opts === 'string' ? { tab: opts } : (opts || {}) }));
 export const openMissions = () => openPugWorld({ page: 'missions' });

@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useChat } from '../hooks/useChat';
 import { buildChatContext, OPEN_CHAT_EVENT, CLOSE_CHAT_EVENT, DOG_ASK_EVENT } from '../lib/chatContext';
-import { upcomingExams, hm, toMinutes, checkBlockConflict, taskShortLabel, daysPill, planFor } from '../lib/plannerLogic';
+import { upcomingExams, hm, toMinutes, checkBlockConflict, taskShortLabel, daysPill, planFor, localDateKey } from '../lib/plannerLogic';
 import { NUM_TODAY, REFERENCE_DAY } from '../lib/plannerData';
 import { VALUE_KEY, DAY_KEY } from '../lib/i18n';
 import { useLang } from '../lib/useLang';
@@ -10,6 +10,8 @@ import { PugImg, PugLive } from './PugMascot';
 import { openPaywall } from '../lib/premium';
 import { showAdded, taskItem, examItem, weekItem, whenLabel } from '../lib/addedFx';
 import Dog2D from './pugWorld/Dog2D';
+import { activeEvent } from '../lib/pugWorld/logic';
+import { DOG_BY_ID } from '../lib/pugWorld/catalog.js';
 import { DogAskPanel } from './DogAsk';
 
 // What the dog's quick-add box may add by itself, without the confirm card
@@ -38,7 +40,7 @@ const HELLO_OFF_KEY = 'sp_pugHelloOffDate';
 const HELLO_EVERY_MS = 3 * 60 * 1000;
 const HELLO_SHOW_MS = 4500;
 // Screens with the tab bar (same set as TAB_SCREENS in App.jsx).
-const TAB_SCREENS = new Set(['home', 'calendar', 'tasks', 'profile', 'pets', 'missions']);
+const TAB_SCREENS = new Set(['home', 'calendar', 'tasks', 'profile', 'pets', 'missions', 'event']);
 
 function Avatar({ role, studentName }) {
   if (role !== 'user') {
@@ -406,10 +408,15 @@ export default function ChatWidget({ planner, weeklyCapacity, profileDefaults, s
   // off-screen for this one screen rather than fight the layout with it.
   // My dogs (the dog game) is a page of its own: the button would only
   // cover its cards there.
-  const fabHidden = (planner.state.screen === 'rescue' || planner.state.screen === 'pets') && !open;
+  const fabHidden = ['rescue', 'pets', 'event'].includes(planner.state.screen) && !open;
   // Once the dog game has started, your main dog stands there instead of
   // the round pug, and tapping it opens the quick-add bubble.
   const dogId = pw?.enabled && pw.started ? pw.state.favorite : null;
+  // During a holiday event it wears a free festive hat (Santa hat at
+  // Christmas, party hat at New Year) unless it already wears a hat.
+  const festive = activeEvent(localDateKey())?.theme;
+  const dogWorn = dogId ? pw.state.outfits.worn[dogId] || {} : {};
+  const companionWorn = festive && !dogWorn.head && !DOG_BY_ID[dogId]?.costume ? { ...dogWorn, head: festive === 'xmas' ? 'santahat' : 'partyhat' } : dogWorn;
 
   // Tab screens: just above the tab bar (higher while the running-task bar
   // shows). Every other screen has no tab bar but often a big button at the
@@ -499,7 +506,7 @@ export default function ChatWidget({ planner, weeklyCapacity, profileDefaults, s
           style={{ position: 'absolute', right: 8, bottom: `calc(${fabBottom} - 10px)`, width: 80, height: 80, zIndex: 47, cursor: 'pointer' }}
         >
           <div style={{ position: 'absolute', left: 18, right: 18, bottom: 6, height: 11, borderRadius: '50%', background: 'rgba(0,0,0,.55)', filter: 'blur(3px)' }} />
-          <Dog2D dogId={dogId} worn={pw.state.outfits.worn[dogId]} />
+          <Dog2D dogId={dogId} worn={companionWorn} />
           {!ask && <span style={{ position: 'absolute', right: 4, top: 8, width: 22, height: 22, borderRadius: '50%', background: '#8b6dff', border: '2.5px solid #08080c', display: 'grid', placeItems: 'center', fontSize: 15, fontWeight: 900, lineHeight: 1, color: '#fff' }}>+</span>}
         </div>
       )}

@@ -39,7 +39,7 @@ export function usePugWorld({ streak, isPremium, freezeRoom = true, addFreeze, o
     const onPreview = () => setEnabled(pugPreviewOn());
     const onOpen = (e) => {
       const d = e.detail || {};
-      openRequest.current?.({ page: d.page === 'missions' ? 'missions' : 'pets', tab: d.tab || null, chest: d.chest || null, dog: d.dog || null });
+      openRequest.current?.({ page: d.page === 'missions' || d.page === 'event' ? d.page : 'pets', tab: d.tab || null, chest: d.chest || null, dog: d.dog || null });
     };
     window.addEventListener(PUG_PREVIEW_EVENT, onPreview);
     window.addEventListener(PUG_OPEN_EVENT, onOpen);

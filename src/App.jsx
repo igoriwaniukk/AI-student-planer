@@ -38,6 +38,7 @@ import { MAX_FREEZES, openStreak } from './lib/streakRewards';
 import { usePugWorld } from './hooks/usePugWorld';
 import PugWorld from './components/pugWorld/PugWorld';
 import MissionsPage from './components/pugWorld/MissionsPage';
+import FestivePage from './components/pugWorld/FestivePage';
 import { SessionReward, EarnedChest } from './components/pugWorld/PugWorldCard';
 import RewardFx from './components/pugWorld/RewardFx';
 import { LanguageProvider } from './lib/LanguageContext';
@@ -194,7 +195,7 @@ function useCloudSync(session) {
   return { ready, syncError };
 }
 
-const TAB_SCREENS = new Set(['home', 'calendar', 'tasks', 'profile', 'pets', 'missions']);
+const TAB_SCREENS = new Set(['home', 'calendar', 'tasks', 'profile', 'pets', 'missions', 'event']);
 const JUST_ONBOARDED_KEY = 'sp_justOnboarded';
 // The local date this page load's day numbers were computed for.
 const LOADED_DAY = localDateKey();
@@ -236,7 +237,7 @@ function MainApp({ name, setName, profilePhoto, setProfilePhoto, activities, set
   // Earn chests ('missions', from the card on Home). openPugWorld(...) /
   // openMissions() land here; their back buttons return where you came from.
   const [petsIntent, setPetsIntent] = useState({ n: 0 });
-  const [gameBack, setGameBack] = useState({ pets: 'home', missions: 'home' });
+  const [gameBack, setGameBack] = useState({ pets: 'home', missions: 'home', event: 'home' });
   const pugWorld = usePugWorld({
     streak, isPremium: premium.enabled && premium.premium, freezeRoom: streakRewards.rewards.freezes < MAX_FREEZES, addFreeze: streakRewards.addFreeze,
     onOpenRequest: (req) => {
@@ -360,7 +361,7 @@ function MainApp({ name, setName, profilePhoto, setProfilePhoto, activities, set
   }, [autoSummaryDue]);
 
   useEffect(() => {
-    if ((screen === 'pets' || screen === 'missions') && !pugWorld.enabled) planner.go('home');
+    if ((screen === 'pets' || screen === 'missions' || screen === 'event') && !pugWorld.enabled) planner.go('home');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen, pugWorld.enabled]);
 
@@ -380,6 +381,7 @@ function MainApp({ name, setName, profilePhoto, setProfilePhoto, activities, set
         />
       )}
       {screen === 'pets' && pugWorld.enabled && <PugWorld key={petsIntent.n} pw={pugWorld} intent={petsIntent} onStudy={() => planner.go('home')} onBack={() => planner.go(gameBack.pets === 'pets' ? 'home' : gameBack.pets)} />}
+      {screen === 'event' && pugWorld.enabled && <FestivePage pw={pugWorld} onBack={() => planner.go(['event', 'pets', 'missions'].includes(gameBack.event) ? 'home' : gameBack.event)} />}
       {screen === 'missions' && pugWorld.enabled && (
         <MissionsPage
           pw={pugWorld} streak={streak} onStreak={openStreak}

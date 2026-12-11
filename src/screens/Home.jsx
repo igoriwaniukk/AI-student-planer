@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import PugWorldCard, { HomeEarn } from '../components/pugWorld/PugWorldCard';
+import { FestiveBanner } from '../components/pugWorld/FestivePage';
 import ScreenPets from '../components/pugWorld/ScreenPets';
 import { CoinPill } from '../components/pugWorld/bits';
 import { openPugWorld } from '../lib/pugWorld/events';
@@ -728,6 +729,7 @@ export default function Home({ planner, studentName, profilePhoto, studyHistory 
         streak={streak} doneToday={doneToday} freezes={streakRewards?.freezes || 0} pw={pugWorld}
       />
 
+      {isRealDay && <FestiveBanner pw={pugWorld} />}
       <StreakCard
         streak={streak} best={Math.max(streak, bestStreak(studyHistory))} doneToday={doneToday} selectedDay={viewDay} onSelectDay={setViewDay} eventDays={new Set(upcoming.map((e) => e.day))}
         frozenDays={frozenDays} savedByFreeze={!!studyHistory[localDateKey(yesterday)]?.frozen} rewards={streakRewards}
