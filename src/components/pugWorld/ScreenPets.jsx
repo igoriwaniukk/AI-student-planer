@@ -27,12 +27,42 @@ const TRICKS = [
 ];
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
+// During the holidays (FestiveBackdrop puts .festive-xmas / .festive-ny on
+// the app), a little puff of snow (golden confetti at New Year) flies up
+// where a dog lands. Drawn straight into `layer`, an empty div React never
+// fills, so nothing else on the page re-renders.
+function puff(layer, x, y, big) {
+  if (!layer || reducedMotion()) return;
+  const shell = layer.closest('.app-shell');
+  const xmas = shell?.classList.contains('festive-xmas');
+  const ny = shell?.classList.contains('festive-ny');
+  if (!xmas && !ny) return;
+  const colors = xmas ? ['#ffffff', '#eef4fc', '#dfe9f6'] : ['#f5c451', '#ffe9a0', '#ff9ad0', '#7de8ff'];
+  const n = big ? 14 : 9;
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement('span');
+    const size = 3 + Math.random() * (big ? 3.5 : 2.5);
+    d.style.cssText = `position:absolute;left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px;border-radius:${xmas || i % 3 ? '50%' : '1px'};background:${colors[i % colors.length]};pointer-events:none`;
+    layer.appendChild(d);
+    const side = i % 2 ? 1 : -1;
+    const dx = side * (10 + Math.random() * (big ? 34 : 22));
+    const up = -(6 + Math.random() * (big ? 20 : 12));
+    const a = d.animate([
+      { transform: 'translate(0,0)', opacity: 0.95 },
+      { transform: `translate(${dx * 0.6}px,${up}px)`, opacity: 0.9, offset: 0.45 },
+      { transform: `translate(${dx}px,${up + 14}px)`, opacity: 0 },
+    ], { duration: 650 + Math.random() * 350, easing: 'ease-out' });
+    a.onfinish = () => d.remove();
+  }
+}
+
 export default function ScreenPets({ pw, place }) {
   const layer = useRef(null);
   const els = useRef({});
   const trickEls = useRef({});
   const lastTap = useRef({ id: null, t: 0 });
   const trickN = useRef(-1);
+  const fx = useRef(null);
   const [perches, setPerches] = useState([]); // [{top, x0, w}]: the edge dogs may stand on, relative to the layer
   const [spots, setSpots] = useState({}); // dogId → {p: perch index, f: 0..1 along it}
   const on = !!(pw?.enabled && pw.started);
@@ -113,7 +143,10 @@ export default function ScreenPets({ pw, place }) {
       // FLIP: the dog is already at its new spot; animate it from the old one.
       const dx = from.x - to.x;
       const dy = from.y - to.y;
+      // snow kicked up where it lands (and a little where it jumps off)
+      const land = (ms, big) => setTimeout(() => puff(fx.current, to.x, to.y, big), ms);
       if (hop) {
+        puff(fx.current, from.x, from.y, false);
         const peak = Math.min(from.y, to.y) - 46;
         const frames = [];
         for (let i = 0; i <= 14; i++) {
@@ -122,7 +155,9 @@ export default function ScreenPets({ pw, place }) {
           const by = (1 - t) * (1 - t) * from.y + 2 * (1 - t) * t * peak + t * t * to.y;
           frames.push({ transform: `translate(${(bx - to.x).toFixed(1)}px,${(by - to.y).toFixed(1)}px)` });
         }
-        el.animate(frames, { duration: Math.min(1400, 650 + Math.abs(dy) * 1.1), easing: 'ease-in-out' });
+        const ms = Math.min(1400, 650 + Math.abs(dy) * 1.1);
+        el.animate(frames, { duration: ms, easing: 'ease-in-out' });
+        land(ms - 40, true);
       } else {
         const hops = Math.max(2, Math.round(Math.abs(dx) / 34));
         const frames = [];
@@ -131,6 +166,7 @@ export default function ScreenPets({ pw, place }) {
           frames.push({ transform: `translate(${(dx * (1 - t)).toFixed(1)}px,${i % 2 ? -6 : 0}px)` });
         }
         el.animate(frames, { duration: hops * 300, easing: 'linear' });
+        land(hops * 300 - 20, false);
       }
     };
     timer = setTimeout(step, 2500);
@@ -152,11 +188,14 @@ export default function ScreenPets({ pw, place }) {
     if (el?.animate) {
       const n = (trickN.current = (trickN.current + 1) % TRICKS.length);
       el.animate(TRICKS[n], { duration: 820, easing: 'ease-out' });
+      const at = spots[id] && xy(spots[id]);
+      if (at) setTimeout(() => puff(fx.current, at.x, at.y, true), 760);
     }
   };
 
   return (
     <div ref={layer} style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, zIndex: 3 }}>
+      <div ref={fx} aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, zIndex: 0 }} />
       {ids.map((id) => {
         const s = spots[id];
         const pos = s && xy(s);
