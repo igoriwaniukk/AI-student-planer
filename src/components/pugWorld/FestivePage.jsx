@@ -194,7 +194,7 @@ export default function FestivePage({ pw, onBack }) {
   }
 
   return (
-    <div className="sc" style={{ height: '100%', overflowY: 'auto', overflowX: 'hidden', padding: '20px 16px calc(var(--tabbar-h) + 28px)', position: 'relative', zIndex: 1, background: theme.bg }}>
+    <div className="sc" style={{ height: '100%', overflowY: 'auto', overflowX: 'hidden', overscrollBehaviorX: 'none', touchAction: 'pan-y', padding: '20px 16px calc(var(--tabbar-h) + 28px)', position: 'relative', zIndex: 1, background: theme.bg }}>
       <div style={{ position: 'relative' }}>
         <Sky n={70} seed={xmas ? 3 : 11} />
         <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 12 }}>
