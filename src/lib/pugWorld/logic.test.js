@@ -4,16 +4,19 @@ import {
   EMPTY, normalize, CHEST_ODDS, CHEST_CONTENTS, rollRarity, addDog, openChest, addChest, dogPower, collectionScore, coinBonus,
   ensureDay, shopOffers, buyOutfit, buyChest, toggleOutfit, onPlanning, earnedToday, EARN_REPEAT_COINS,
   onSession, onPlan, onDayFinished, dogsOn, placesOf, togglePlace, rollUpgrade, setChestType, buySet, setPrice, wearSet, fullSetOn, onStreak, onPremiumDay, chooseStarter, completedSets, breedDogs,
+  EVENTS, activeEvent, eventDaysLeft, eventProgress, claimEventStep, albumDogs,
 } from './logic';
+import { OUTFIT_BY_ID } from './catalog';
 
 const seq = (...xs) => { let i = 0; return () => xs[i++ % xs.length]; };
 
 describe('catalog', () => {
-  it('has 35 dogs: 18 common, 11 rare, 4 epic, 2 legendary, unique ids', () => {
-    expect(DOGS.length).toBe(35);
+  it('has 49 dogs (7 of them holiday dogs): 22 common, 14 rare, 9 epic, 4 legendary, unique ids', () => {
+    expect(DOGS.length).toBe(49);
+    expect(DOGS.filter((d) => d.event).length).toBe(7);
     const count = (r) => DOGS.filter((d) => d.rarity === r).length;
-    expect(RARITIES.map(count)).toEqual([18, 11, 4, 2]);
-    expect(new Set(DOGS.map((d) => d.id)).size).toBe(35);
+    expect(RARITIES.map(count)).toEqual([22, 14, 9, 4]);
+    expect(new Set(DOGS.map((d) => d.id)).size).toBe(49);
     STARTERS.forEach((id) => expect(DOGS.find((d) => d.id === id)?.rarity).toBe('common'));
   });
   it('chest chances add up to 100%', () => {
@@ -78,15 +81,17 @@ describe('chests and dogs', () => {
     const dogs = Object.fromEntries(breedDogs('pug').slice(0, -1).map((d) => [d.id, { copies: 0, level: 1 }]));
     const last = breedDogs('pug').at(-1);
     const s = addChest({ ...EMPTY, dogs }, 'small', 'x');
-    const pugIndex = DOGS.filter((d) => d.rarity === last.rarity).indexOf(last);
+    const fromChests = DOGS.filter((d) => d.rarity === last.rarity && !d.event);
+    const pugIndex = fromChests.indexOf(last);
     const rarityRoll = { common: 0.99, rare: 0.5, epic: 0.02, legendary: 0.001 }[last.rarity];
-    const count = DOGS.filter((d) => d.rarity === last.rarity).length;
+    const count = fromChests.length;
     const r = openChest(s, 'small', seq(0.01, rarityRoll, (pugIndex + 0.5) / count, 0.5, 0.99));
     expect(r.dog).toBe(last.id);
     expect(r.set).toBe('pug');
     expect(completedSets(r.state)).toContain('pug');
     expect(r.state.chests.some((c) => c.from === 'set')).toBe(true);
-    expect(BREED_IDS.length).toBe(7);
+    expect(BREED_IDS.length).toBe(10);
+    expect(breedDogs('pug').some((d) => d.event)).toBe(false);
   });
 });
 
@@ -211,5 +216,48 @@ describe('where dogs live', () => {
     const before = dogsOn(base, 'home');
     const s = togglePlace(base, ids[5], 'calendar');
     expect(dogsOn(s, 'home')).toEqual(before.includes(ids[5]) ? dogsOn(s, 'home') : before);
+  });
+});
+
+describe('holiday events', () => {
+  it('runs Christmas, then New Year, and nothing outside them', () => {
+    expect(activeEvent('2026-12-10')).toBe(null);
+    expect(activeEvent('2026-12-11').id).toBe('xmas2026');
+    expect(activeEvent('2026-12-26').id).toBe('xmas2026');
+    expect(activeEvent('2026-12-27').id).toBe('ny2027');
+    expect(activeEvent('2027-01-07')).toBe(null);
+    expect(eventDaysLeft(EVENTS[0], '2026-12-24')).toBe(2);
+  });
+  it('sessions and a plan give points during an event, not outside it', () => {
+    let s = onSession(EMPTY, 'c1', '2026-12-15');
+    s = onPlan(s, '2026-12-15');
+    s = onPlan(s, '2026-12-15');
+    expect(eventProgress(s, 'xmas2026').pts).toBe(30);
+    expect(eventProgress(onSession(EMPTY, 'c2', '2026-12-01'), 'xmas2026').pts).toBe(0);
+  });
+  it('a step is claimed once it is unlocked, only once', () => {
+    const s = { ...EMPTY, dogs: { 'pug-fawn': { copies: 0, level: 1 } }, events: { xmas2026: { pts: 150, got: [] } } };
+    expect(claimEventStep(s, 'xmas2026', 5)).toBe(null);
+    const dogStep = EVENTS[0].steps.findIndex((x) => x.dog === 'pug-santa');
+    const r = claimEventStep(s, 'xmas2026', dogStep);
+    expect(r.state.dogs['pug-santa']).toBeTruthy();
+    expect(claimEventStep(r.state, 'xmas2026', dogStep)).toBe(null);
+    const outfit = claimEventStep(s, 'xmas2026', 1);
+    expect(outfit.state.outfits.owned).toContain('jinglebell');
+    const coins = claimEventStep(s, 'xmas2026', 0);
+    expect(coins.state.coins).toBe(50);
+  });
+  it('the Album shows holiday dogs only while their event is on, or once owned', () => {
+    expect(albumDogs(EMPTY, '2026-12-01').length).toBe(42);
+    expect(albumDogs(EMPTY, '2026-12-20').some((d) => d.id === 'pug-santa')).toBe(true);
+    expect(albumDogs(EMPTY, '2026-12-20').some((d) => d.id === 'shiba-firework')).toBe(false);
+    expect(albumDogs({ ...EMPTY, dogs: { 'pug-santa': { copies: 0, level: 1 } } }, '2027-02-01').length).toBe(43);
+  });
+  it('holiday dogs and outfits never come from chests or the shop', () => {
+    for (let i = 0; i < 200; i++) {
+      const r = openChest(addChest(EMPTY, 'epic', 'x'), 'epic');
+      expect(DOGS.find((d) => d.id === r.dog)?.event).toBeFalsy();
+    }
+    for (let d = 1; d <= 28; d++) shopOffers(EMPTY, '2026-12-' + String(d).padStart(2, '0')).forEach((o) => expect(OUTFIT_BY_ID[o.id].event).toBeFalsy());
   });
 });

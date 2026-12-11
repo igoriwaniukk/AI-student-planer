@@ -1,4 +1,4 @@
-// Pug World's content: the breeds, the ~35 collectible
+// Pug World's content: the breeds, the ~49 collectible
 // dogs (a breed + colours, or a special skin), and the outfits. Pure data —
 // the drawings are made from it in components/pugWorld/dogArt.js, names
 // come from the pw.breed.* / pw.var.* / pw.outfit.* texts.
@@ -15,6 +15,9 @@ export const BREEDS = {
   corgi: { bodyLen: 0.85, bodyR: 0.44, legLen: 0.26, legR: 0.12, head: 0.56, snout: 0.26, snoutR: 0.22, ears: 'big', tail: 'stub', cheeks: true, blaze: true, socks: true },
   shiba: { bodyLen: 0.55, bodyR: 0.45, legLen: 0.45, legR: 0.13, head: 0.57, snout: 0.24, snoutR: 0.22, ears: 'pointy', tail: 'fluffcurl', cheeks: true, socks: true },
   husky: { bodyLen: 0.65, bodyR: 0.5, legLen: 0.5, legR: 0.14, head: 0.6, snout: 0.26, snoutR: 0.24, ears: 'pointy', tail: 'fluff', cheeks: true, eyeMask: true, socks: true },
+  samoyed: { bodyLen: 0.6, bodyR: 0.5, legLen: 0.45, legR: 0.14, head: 0.6, snout: 0.24, snoutR: 0.22, ears: 'pointy', tail: 'fluff' },
+  frenchie: { bodyLen: 0.45, bodyR: 0.48, legLen: 0.36, legR: 0.13, head: 0.6, snout: 0.1, snoutR: 0.28, ears: 'bat', tail: 'stub' },
+  golden: { bodyLen: 0.7, bodyR: 0.48, legLen: 0.5, legR: 0.14, head: 0.58, snout: 0.3, snoutR: 0.22, ears: 'floppy', tail: 'fluff' },
   chihuahua: { bodyLen: 0.45, bodyR: 0.38, legLen: 0.42, legR: 0.1, head: 0.6, snout: 0.16, snoutR: 0.16, ears: 'big', tail: 'up', blaze: true },
 };
 export const BREED_IDS = Object.keys(BREEDS);
@@ -60,6 +63,25 @@ export const DOGS = [
   d('husky-crystal', 'husky', 'crystal', 'epic', { eye: '#3fa8ff' }, { skin: 'crystal' }),
   d('pug-rainbow', 'pug', 'rainbow', 'epic', {}, { skin: 'rainbow' }),
   d('dachshund-neon', 'dachshund', 'neon', 'epic', {}, { skin: 'neon' }),
+  // New breeds (Dec 2026): Samoyed, French Bulldog, Golden Retriever
+  d('samoyed-white', 'samoyed', 'white', 'common', { main: '#fbfbfd', second: '#ffffff', dark: '#c9ccd8' }),
+  d('samoyed-cream', 'samoyed', 'cream', 'rare', { main: '#f4e6cc', second: '#fffaf0', dark: '#d6bf96' }),
+  d('frenchie-fawn', 'frenchie', 'fawn', 'common', { main: '#dcb185', second: '#f1d9bb', dark: '#3a2a22' }),
+  d('frenchie-brindle', 'frenchie', 'brindle', 'common', { main: '#4a3c34', second: '#d8c4b0', dark: '#231a15' }),
+  d('frenchie-cream', 'frenchie', 'cream', 'rare', { main: '#f1e4cf', second: '#fffaf2', dark: '#b8a084' }),
+  d('golden-gold', 'golden', 'golden', 'common', { main: '#e6a957', second: '#f6d295', dark: '#b8772e' }),
+  d('golden-red', 'golden', 'red', 'rare', { main: '#c46b33', second: '#e5a26a', dark: '#8a4318' }),
+  // Holiday dogs: `event` = only from that event's path (never from chests,
+  // not needed for a breed set). `costume` = a hat that's part of the dog.
+  // Christmas event
+  d('pug-santa', 'pug', 'santa', 'epic', { main: '#e2b583', second: '#f1d2a8', dark: '#2e211b' }, { costume: 'santa', event: 'xmas' }),
+  d('corgi-reindeer', 'corgi', 'reindeer', 'epic', { main: '#a8703f', second: '#f6ead8', dark: '#4a2a14' }, { costume: 'reindeer', event: 'xmas' }),
+  d('dachshund-ginger', 'dachshund', 'gingerbread', 'epic', {}, { skin: 'ginger', event: 'xmas' }),
+  d('samoyed-snowflake', 'samoyed', 'snowflake', 'legendary', { eye: '#3fa8ff' }, { skin: 'frost', crown: true, event: 'xmas' }),
+  // New Year event
+  d('shiba-firework', 'shiba', 'firework', 'epic', {}, { skin: 'firework', event: 'ny' }),
+  d('frenchie-party', 'frenchie', 'party', 'epic', { main: '#3a3230', second: '#57504c', dark: '#1a1513' }, { costume: 'tophat', event: 'ny' }),
+  d('golden-sparkle', 'golden', 'sparkle', 'legendary', {}, { skin: 'sparkle', crown: true, event: 'ny' }),
   // Legendary (2)
   d('corgi-golden', 'corgi', 'golden', 'legendary', {}, { skin: 'gold', crown: true }),
   d('husky-cosmic', 'husky', 'cosmic', 'legendary', { eye: '#9bd8ff' }, { skin: 'cosmic', crown: true }),
@@ -68,7 +90,8 @@ export const DOG_BY_ID = Object.fromEntries(DOGS.map((x) => [x.id, x]));
 export const STARTERS = ['pug-fawn', 'chihuahua-fawn', 'shiba-red'];
 
 // Outfits: one per slot can be worn (head, face, neck, body). Parts of a
-// full outfit set carry `set`.
+// full outfit set carry `set`. `event` = a holiday outfit: only from that
+// event's path (not in the daily shop or chests).
 export const SLOTS = ['head', 'face', 'neck', 'body'];
 export const OUTFITS = [
   { id: 'gradcap', slot: 'head', price: 300 },
@@ -93,10 +116,17 @@ export const OUTFITS = [
   { id: 'eyepatch', slot: 'face', price: 200, set: 'pirate' },
   { id: 'pirateshirt', slot: 'body', price: 300, set: 'pirate' },
   { id: 'chefhat', slot: 'head', price: 250, set: 'chef' },
+  { id: 'santahat', slot: 'head', price: 300, set: 'santa', event: 'xmas' },
+  { id: 'jinglebell', slot: 'neck', price: 200, set: 'santa', event: 'xmas' },
+  { id: 'xsweater', slot: 'body', price: 350, set: 'santa', event: 'xmas' },
+  { id: 'antlers', slot: 'head', price: 250, event: 'xmas' },
+  { id: 'tophat', slot: 'head', price: 300, set: 'party', event: 'ny' },
+  { id: 'partyglasses', slot: 'face', price: 250, set: 'party', event: 'ny' },
+  { id: 'goldbow', slot: 'neck', price: 200, set: 'party', event: 'ny' },
   { id: 'chefscarf', slot: 'neck', price: 150, set: 'chef' },
   { id: 'apron', slot: 'body', price: 300, set: 'chef' },
 ];
 export const OUTFIT_BY_ID = Object.fromEntries(OUTFITS.map((x) => [x.id, x]));
 // Full outfit sets: buy the parts one by one, or all at once for less.
-export const OUTFIT_SETS = ['wizard', 'hero', 'pirate', 'chef'].map((id) => ({ id, parts: OUTFITS.filter((o) => o.set === id).map((o) => o.id) }));
+export const OUTFIT_SETS = ['wizard', 'hero', 'pirate', 'chef', 'santa', 'party'].map((id) => ({ id, parts: OUTFITS.filter((o) => o.set === id).map((o) => o.id) }));
 export const SET_DISCOUNT = 0.25;

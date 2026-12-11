@@ -6,6 +6,7 @@ import { DOGS, DOG_BY_ID, BREED_IDS, STARTERS, OUTFIT_BY_ID, OUTFIT_SETS, RARITI
 import {
   CHEST_PRICE, collectionScore, dogPower,
   shopOffers, buyOutfit, buyChest, breedDogs, chooseStarter, buySet, setPrice, wearSet, fullSetOn,
+  albumDogs,
 } from '../../lib/pugWorld/logic.js';
 import Dog2D from './Dog2D';
 import Wardrobe from './Wardrobe';
@@ -218,7 +219,7 @@ function Chests({ state, onOpenChest, onChances, onStudy }) {
 // Your pack on top (a group photo on a soft glow, how many you have, how
 // many are still hiding, your score); breeds as pills; every dog as a
 // calm dark tile with its name under it.
-function PackPhoto({ state, owned }) {
+function PackPhoto({ state, owned, total }) {
   const { t } = useLang();
   const fav = state.favorite && state.dogs[state.favorite] ? state.favorite : Object.keys(state.dogs)[0];
   const rest = Object.keys(state.dogs).filter((id) => id !== fav && DOG_BY_ID[id])
@@ -227,7 +228,7 @@ function PackPhoto({ state, owned }) {
   const left = rest.filter((_, i) => i % 2 === 1).reverse();
   const right = rest.filter((_, i) => i % 2 === 0);
   const row = [...left, fav, ...right].filter(Boolean);
-  const hiding = DOGS.length - owned;
+  const hiding = total - owned;
   const plural = (base, n) => t(base + '.' + pluralForm(n), { n });
   return (
     <div style={{ position: 'relative', marginTop: 14, borderRadius: 24, overflow: 'hidden', background: '#141219', border: '1.5px solid #24232f' }}>
@@ -249,7 +250,7 @@ function PackPhoto({ state, owned }) {
       </div>
       <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px 14px', borderTop: '1px solid #24232f' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <ThickBar pct={(owned / DOGS.length) * 100} height={10} />
+          <ThickBar pct={(owned / total) * 100} height={10} />
           <div style={{ fontSize: 12, fontWeight: 800, marginTop: 6, color: '#a3a3b3', lineHeight: 1.3 }}>{hiding > 0 ? plural('pw.pack.hiding', hiding) : t('pw.pack.all')}</div>
         </div>
         <div style={{ flex: 'none', textAlign: 'center' }}>
@@ -263,12 +264,13 @@ function PackPhoto({ state, owned }) {
 function Album({ state, onShowDog, onChances }) {
   const { t } = useLang();
   const [breed, setBreed] = useState('all');
-  const list = DOGS.filter((d) => breed === 'all' || d.breed === breed);
+  const shown = albumDogs(state, localDateKey());
+  const list = shown.filter((d) => breed === 'all' || d.breed === breed);
   const owned = Object.keys(state.dogs).length;
   const name = (txt, dim) => <div style={{ fontSize: 11.5, fontWeight: 800, color: dim ? '#5f5f72' : '#d9d9e6', marginTop: 7, textAlign: 'center', lineHeight: 1.2 }}>{txt}</div>;
   return (
     <>
-      <PackPhoto state={state} owned={owned} />
+      <PackPhoto state={state} owned={owned} total={shown.length} />
       <div style={{ display: 'flex', justifyContent: 'flex-end', margin: '12px 2px 8px' }}>
         <span onClick={onChances} style={{ fontSize: 12.5, fontWeight: 750, color: '#a58cff', cursor: 'pointer' }}>{t('pw.chances')}</span>
       </div>
@@ -395,7 +397,7 @@ function OutfitSets({ state, today, buy, update }) {
         <span style={{ fontSize: 11, fontWeight: 900, padding: '2px 7px', borderRadius: 7, background: '#1d1830', border: '1px solid #8b6dff', color: '#c9baff' }}>−25%</span>
       </div>
       <div style={{ fontSize: 12.5, color: '#a3a3b3', marginTop: 4, lineHeight: 1.45 }}>{t('pw.outfitSetsSub')}</div>
-      {OUTFIT_SETS.map((set) => {
+      {OUTFIT_SETS.filter((set) => !OUTFIT_BY_ID[set.parts[0]].event).map((set) => {
         const owned = set.parts.filter((p) => state.outfits.owned.includes(p));
         const all = owned.length === set.parts.length;
         const price = setPrice(state, set.id);

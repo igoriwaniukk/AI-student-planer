@@ -6,6 +6,7 @@ import { DOGS, DOG_BY_ID, BREED_IDS, RARITIES, OUTFITS, OUTFIT_BY_ID, OUTFIT_SET
 //   chests: [{ id, type, from }]           outfits: { owned: [], worn: { [dogId]: { head, face, neck } } }
 //   shop: { date, bought: [] }             sets: [breed]   rewarded: { streaks: [], days: [], plan }
 //   earn: { date, got: [] }                homes: { [dogId]: [place] } | null (= never chosen)
+//   events: { [eventId]: { pts, got: [step index] } }  (holiday events, see EVENTS)
 // (Saved games may still hold `missions`, `calendar` and `monthly` from
 // before Nov 30, 2026 — no longer used.)
 
@@ -16,6 +17,7 @@ export const EMPTY = {
   sets: [], rewarded: { streaks: [], days: [], premium: null, plan: null },
   earn: { date: null, got: [] },
   homes: null,
+  events: {},
 };
 export function normalize(s) {
   const x = s && typeof s === 'object' ? s : {};
@@ -30,6 +32,7 @@ export function normalize(s) {
     rewarded: { ...EMPTY.rewarded, ...(x.rewarded || {}) },
     earn: { date: x.earn?.date || null, got: Array.isArray(x.earn?.got) ? x.earn.got : [] },
     homes: x.homes && typeof x.homes === 'object' && !Array.isArray(x.homes) ? x.homes : null,
+    events: x.events && typeof x.events === 'object' && !Array.isArray(x.events) ? x.events : {},
   };
 }
 
@@ -108,7 +111,7 @@ export function openChest(state, chestIdOrType, rng = Math.random, { freezeRoom 
     if (odds[k] > 0 && roll < odds[k]) { kind = k; break; }
     roll -= odds[k];
   }
-  const missing = OUTFITS.filter((o) => !s.outfits.owned.includes(o.id));
+  const missing = OUTFITS.filter((o) => !o.event && !s.outfits.owned.includes(o.id));
   if (kind === 'outfit' && !missing.length) kind = 'coins';
   if (kind === 'freeze' && !freezeRoom) kind = 'coins';
 
@@ -116,7 +119,7 @@ export function openChest(state, chestIdOrType, rng = Math.random, { freezeRoom 
   let dog = null, rarity = null, added = { result: null };
   if (kind === 'dog') {
     rarity = rollRarity(chest.type, rng);
-    dog = pick(DOGS.filter((x) => x.rarity === rarity), rng).id;
+    dog = pick(DOGS.filter((x) => x.rarity === rarity && !x.event), rng).id;
   }
   const base = between(CHEST_COINS[chest.type] || CHEST_COINS.small, rng) * (kind === 'coins' ? BONUS_COINS_X : 1);
   const coins = Math.round(base * (1 + coinBonus(s) / 100));
@@ -178,7 +181,8 @@ export function coinBonus(state) {
 }
 
 // ---------- sets ----------
-export function breedDogs(breed) { return DOGS.filter((x) => x.breed === breed); }
+// A breed's set: its dogs from chests (holiday dogs don't count).
+export function breedDogs(breed) { return DOGS.filter((x) => x.breed === breed && !x.event); }
 export function completedSets(state) {
   const s = normalize(state);
   return BREED_IDS.filter((b) => breedDogs(b).every((x) => s.dogs[x.id]));
@@ -199,8 +203,9 @@ export function ensureDay(state, date) {
 export function shopOffers(state, date) {
   const s = normalize(state);
   const rng = seeded('s' + date);
-  const notOwned = OUTFITS.filter((o) => !s.outfits.owned.includes(o.id));
-  const list = (notOwned.length >= 4 ? notOwned : OUTFITS).slice().sort(() => rng() - 0.5).slice(0, 4);
+  const sold = OUTFITS.filter((o) => !o.event);
+  const notOwned = sold.filter((o) => !s.outfits.owned.includes(o.id));
+  const list = (notOwned.length >= 4 ? notOwned : sold).slice().sort(() => rng() - 0.5).slice(0, 4);
   const deal = Math.floor(rng() * list.length);
   return list.map((o, i) => ({ id: o.id, price: i === deal ? Math.round(o.price / 2) : o.price, deal: i === deal }));
 }
@@ -300,16 +305,18 @@ export function onPlanning(state, date, kind, daysUntil, id = chestId()) {
   return { state: next, reward: { chest: rule.chest, id } };
 }
 
-// `id`: the new chest's id, so the app can open exactly that one.
+// `id`: the new chest's id, so the app can open exactly that one. During a
+// holiday event a session also gives event points.
 export function onSession(state, id, date) {
   const s = addCoins(addChest(state, 'small', 'session', id), SESSION_COINS);
-  return date ? markEarned(s, date, ['session']) : s;
+  return date ? addEventPoints(markEarned(s, date, ['session']), date, EVENT_POINTS.session) : s;
 }
-// Approving a plan: a small chest once a day (re-approving can't farm it).
+// Approving a plan: a small chest once a day (re-approving can't farm it),
+// and event points during an event.
 export function onPlan(state, date) {
   const s = normalize(state);
   if (s.rewarded.plan === date) return s;
-  return markEarned(addChest({ ...s, rewarded: { ...s.rewarded, plan: date } }, 'small', 'plan'), date, ['plan']);
+  return addEventPoints(markEarned(addChest({ ...s, rewarded: { ...s.rewarded, plan: date } }, 'small', 'plan'), date, ['plan']), date, EVENT_POINTS.plan);
 }
 // A finished day gives a silver chest once per date.
 export function onDayFinished(state, date) {
@@ -386,4 +393,71 @@ export function togglePlace(state, dogId, place) {
   }
   if (next.length) homes[dogId] = next; else delete homes[dogId];
   return { ...s, homes };
+}
+
+// ---------- holiday events ----------
+// A path of prizes: studying gives event points (snowflakes at Christmas,
+// sparks at New Year); each step unlocks at `at` points and is claimed with
+// a tap. Dates are local dates, both days included. Holiday dogs and
+// outfits come only from here.
+export const EVENT_POINTS = { session: 20, plan: 10 };
+export const EVENTS = [
+  {
+    id: 'xmas2026', theme: 'xmas', start: '2026-12-11', end: '2026-12-26',
+    steps: [
+      { at: 20, coins: 50 }, { at: 40, outfit: 'jinglebell' }, { at: 70, chest: 'small' }, { at: 100, outfit: 'santahat' },
+      { at: 140, dog: 'pug-santa' }, { at: 180, chest: 'silver' }, { at: 220, outfit: 'xsweater' }, { at: 260, dog: 'corgi-reindeer' },
+      { at: 300, outfit: 'antlers' }, { at: 340, chest: 'gold' }, { at: 380, dog: 'dachshund-ginger' }, { at: 440, dog: 'samoyed-snowflake' },
+    ],
+  },
+  {
+    id: 'ny2027', theme: 'ny', start: '2026-12-27', end: '2027-01-06',
+    steps: [
+      { at: 20, coins: 80 }, { at: 40, outfit: 'goldbow' }, { at: 70, chest: 'small' }, { at: 100, outfit: 'partyglasses' },
+      { at: 140, dog: 'frenchie-party' }, { at: 180, chest: 'silver' }, { at: 220, outfit: 'tophat' }, { at: 260, dog: 'shiba-firework' },
+      { at: 300, chest: 'gold' }, { at: 340, dog: 'golden-sparkle' },
+    ],
+  },
+];
+// The event running on a date ('YYYY-MM-DD'), or null.
+export function activeEvent(date) {
+  return EVENTS.find((e) => date >= e.start && date <= e.end) || null;
+}
+// Whole days left after today (0 on the last day).
+export function eventDaysLeft(ev, date) {
+  return Math.max(0, Math.round((Date.parse(ev.end) - Date.parse(date)) / 86400000));
+}
+export function eventProgress(state, eventId) {
+  const e = normalize(state).events[eventId];
+  return { pts: Number.isFinite(e?.pts) ? e.pts : 0, got: Array.isArray(e?.got) ? e.got : [] };
+}
+export function addEventPoints(state, date, pts) {
+  const s = normalize(state);
+  const ev = activeEvent(date);
+  if (!ev || !(pts > 0)) return s;
+  const cur = eventProgress(s, ev.id);
+  return { ...s, events: { ...s.events, [ev.id]: { ...cur, pts: cur.pts + pts } } };
+}
+// Takes step `i`'s prize once it's unlocked. Returns { state, step, added }
+// (added = addDog's result for a dog), or null when it can't be taken.
+export function claimEventStep(state, eventId, i) {
+  const s = normalize(state);
+  const ev = EVENTS.find((e) => e.id === eventId);
+  const step = ev?.steps[i];
+  const cur = eventProgress(s, eventId);
+  if (!step || cur.pts < step.at || cur.got.includes(i)) return null;
+  let next = { ...s, events: { ...s.events, [eventId]: { ...cur, got: cur.got.concat(i) } } };
+  let added = null;
+  if (step.coins) next = addCoins(next, step.coins);
+  if (step.outfit && !next.outfits.owned.includes(step.outfit)) next = { ...next, outfits: { ...next.outfits, owned: next.outfits.owned.concat(step.outfit) } };
+  if (step.chest) next = addChest(next, step.chest, 'event');
+  if (step.dog) { added = addDog(next, step.dog); next = added.state; }
+  return { state: next, step, added };
+}
+// The dogs the Album shows: every chest dog, plus holiday dogs you own or
+// whose event is on now (a missed holiday dog isn't left as a "?").
+export function albumDogs(state, date) {
+  const s = normalize(state);
+  const live = activeEvent(date)?.theme;
+  return DOGS.filter((d) => !d.event || s.dogs[d.id] || d.event === live);
 }

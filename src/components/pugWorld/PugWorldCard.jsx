@@ -179,7 +179,7 @@ function EarnedChestOpen({ pw, id }) {
     </AppShellPortal>
   );
 }
-const FROM_KEY = { exam: 'pw.from.exam', prep: 'pw.from.prep', plan: 'pw.from.plan', missions: 'pw.from.missions', calendar: 'pw.from.calendar', monthly: 'pw.from.monthly', day: 'pw.from.day', streak: 'pw.from.streak', premium: 'pw.from.premium', set: 'pw.from.set', shop: 'pw.from.shop', welcome: 'pw.from.welcome' };
+const FROM_KEY = { exam: 'pw.from.exam', prep: 'pw.from.prep', plan: 'pw.from.plan', missions: 'pw.from.missions', calendar: 'pw.from.calendar', monthly: 'pw.from.monthly', day: 'pw.from.day', streak: 'pw.from.streak', premium: 'pw.from.premium', set: 'pw.from.set', shop: 'pw.from.shop', welcome: 'pw.from.welcome', event: 'pw.from.event' };
 
 // Small "+1 chest" message at the top, tap to open the game.
 export function PugWorldToast({ pw }) {
