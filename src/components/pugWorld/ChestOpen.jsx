@@ -59,9 +59,11 @@ const SPARKS = Array.from({ length: 14 }, (_, i) => {
 // it (small → silver → gold → epic), then it opens by itself; `banner`
 // shows above it, and there's no "open next". `track`: counts as "busy"
 // while open (opened from My dogs), so earned chests wait their turn.
-export default function ChestOpen({ pw, chestId, onNext, onClose, auto = false, banner = null, track = true }) {
+// `prize`: { type, res } — a prize already decided and saved elsewhere (a
+// dog from the holiday path), shown with the same opening; nothing is rolled.
+export default function ChestOpen({ pw, chestId, onNext, onClose, auto = false, banner = null, track = true, prize = null }) {
   const { t } = useLang();
-  const [type, setType] = useState(() => pw.state.chests.find((x) => x.id === chestId)?.type || 'small');
+  const [type, setType] = useState(() => prize?.type || pw.state.chests.find((x) => x.id === chestId)?.type || 'small');
   const [res, setRes] = useState(null);
   const [phase, setPhase] = useState(auto ? 'charge' : 'closed'); // (charge →) closed → shake → burst → reveal
   const [taps, setTaps] = useState(0);
@@ -79,9 +81,9 @@ export default function ChestOpen({ pw, chestId, onNext, onClose, auto = false, 
   // What's inside is decided on opening, for the chest as it is then.
   const open = (finalType = type) => {
     if (res) return;
-    const r = openChest(setChestType(pw.state, chestId, finalType), chestId, Math.random, { freezeRoom: pw.freezeRoom !== false });
+    const r = prize ? prize.res : openChest(setChestType(pw.state, chestId, finalType), chestId, Math.random, { freezeRoom: pw.freezeRoom !== false });
     if (!r) { onClose(); return; }
-    pw.update(() => r.state);
+    if (!prize) pw.update(() => r.state);
     if (r.freeze) pw.addFreeze?.();
     setRes(r);
     setPhase('shake');
@@ -222,7 +224,7 @@ function Reveal({ res, c, pal, revealed, happy, onDogReady, nextChest, onNext, o
         </div>
         {isDog && <div style={{ marginTop: 6, ...up(2) }}><Stars level={have.level} size={18} dim="rgba(255,255,255,.35)" /></div>}
         {detail && <div style={{ fontSize: 14, fontWeight: 700, color: '#fff', textShadow: SHADOW, marginTop: 6, ...up(2) }}>{detail}</div>}
-        {res.kind !== 'coins' && (
+        {res.kind !== 'coins' && res.coins > 0 && (
           <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginTop: 14, flexWrap: 'wrap', ...up(3) }}>
             <Reward><CoinIcon size={15} /> +{res.coins}</Reward>
           </div>

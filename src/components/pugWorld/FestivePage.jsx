@@ -12,6 +12,7 @@ import { CoinIcon, OutfitPic } from './icons';
 import { dogName } from './names';
 import { CALM_BTN } from './theme';
 import { Chunky } from './bits';
+import ChestOpen from './ChestOpen';
 
 // Holiday events (EVENTS in logic.js): a path of prizes you walk by
 // studying. Christmas: a purple winter evening with a moon and Santa's
@@ -169,6 +170,7 @@ export default function FestivePage({ pw, onBack }) {
   const box = useRef(null);
   const [w, setW] = useState(358);
   const [prize, setPrize] = useState(null);
+  const [reveal, setReveal] = useState(null);
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return undefined;
@@ -190,7 +192,8 @@ export default function FestivePage({ pw, onBack }) {
     const r = claimEventStep(pw.state, ev.id, i);
     if (!r) return;
     pw.update((s) => claimEventStep(s, ev.id, i)?.state || s);
-    if (r.step.dog || r.step.outfit) setPrize(r.step);
+    if (r.step.dog) setReveal({ key: i, prize: dogPrize(r, i) });
+    else if (r.step.outfit) setPrize(r.step);
   }
 
   return (
@@ -292,8 +295,37 @@ export default function FestivePage({ pw, onBack }) {
         </div>
       </div>
       {prize && <PrizeSheet pw={pw} step={prize} onClose={() => setPrize(null)} />}
+      {reveal && (
+        <AppShellPortal>
+          <div style={{ position: 'absolute', inset: 0, zIndex: 120 }}>
+            <ChestOpen
+              key={reveal.key}
+              pw={pw}
+              prize={reveal.prize}
+              track={false}
+              banner={<div style={{ fontSize: 12, fontWeight: 900, letterSpacing: '.12em', color: '#fff', padding: '6px 12px', borderRadius: 99, background: 'rgba(0,0,0,.16)' }}>{t(theme.title).toUpperCase()}</div>}
+              onClose={() => setReveal(null)}
+            />
+          </div>
+        </AppShellPortal>
+      )}
     </div>
   );
+}
+
+// A holiday dog from the path opens like a chest (gold for epic dogs, the
+// purple epic chest for a legendary one). The dog is already saved by
+// claimEventStep; this only describes it the way ChestOpen shows a result.
+function dogPrize(r, i) {
+  const rarity = DOG_BY_ID[r.step.dog].rarity;
+  const type = rarity === 'legendary' ? 'epic' : 'gold';
+  return {
+    type,
+    res: {
+      state: r.state, chest: { id: 'event-' + i, type }, kind: 'dog', dog: r.step.dog, rarity,
+      result: r.added.result, level: r.added.level, spareCoins: r.added.coins || 0, coins: 0, outfit: null, freeze: false, set: null,
+    },
+  };
 }
 
 // A dog or an outfit from the path: shown big, with "See your dog" /
