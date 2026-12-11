@@ -52,7 +52,7 @@ export function HomeEarn({ pw, onDo }) {
   const got = earnedToday(pw.state, localDateKey());
   const n = EARN.filter((e) => got.includes(e.id)).length;
   return (
-    <div data-perch="" style={{ marginTop: 18, padding: '15px 14px 8px', borderRadius: 22, background: CALM_PANEL, border: '1.5px solid #24232f' }}>
+    <div data-perch="" data-snow="" style={{ marginTop: 18, padding: '15px 14px 8px', borderRadius: 22, background: CALM_PANEL, border: '1.5px solid #24232f' }}>
       <div onClick={() => openMissions()} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
         <div style={{ flex: 1, minWidth: 0, fontSize: 15.5, fontWeight: 900 }}>{t('earn.home')}</div>
         <span style={{ fontSize: 11.5, fontWeight: 850, color: '#c9baff', background: '#1d1830', borderRadius: 99, padding: '3px 9px', whiteSpace: 'nowrap' }}>{n} / {EARN.length}</span>

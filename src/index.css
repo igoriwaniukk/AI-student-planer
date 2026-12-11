@@ -247,3 +247,25 @@ input, select, textarea {
   50% { opacity: 1; transform: scale(1.05); }
 }
 .focus-paused, .focus-paused * { animation-play-state: paused !important; }
+
+/* ---- Christmas on every screen (FestiveBackdrop, during the Winter Festival) ---- */
+.app-shell.festive { background: #0c0a14; }
+.app-shell.festive::before { background: linear-gradient(to bottom, #1b1640 calc(100% - var(--top-gap)), rgba(27, 22, 64, 0)); }
+.festive-sky { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: linear-gradient(180deg, #1b1640 0%, #1d1636 35%, #100d1c 70%, #0c0a14 100%); }
+.festive-lights { position: absolute; left: 0; top: calc(var(--safe-top) + 1px); z-index: 72; pointer-events: none; }
+/* Snow falls slowly from above the screen to below it, drifting a little. */
+.festive-flake { position: absolute; top: -12px; border-radius: 50%; background: #fff; animation: festSnow linear infinite; will-change: transform; }
+@keyframes festSnow {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(var(--dx, 0), calc(100vh + 24px), 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .festive-flake { animation: none; top: var(--y, 50%); }
+}
+/* A little snow lying on top of the cards marked data-snow. (The box is
+   taller than the snow so the card's rounded corners fit it exactly.) */
+.app-shell.festive [data-snow] { position: relative; }
+.app-shell.festive [data-snow]::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 48px; border-radius: inherit; pointer-events: none; z-index: 2;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 14' preserveAspectRatio='none'%3E%3Cpath d='M0 0H360V5C350 9 342 4 330 8C318 13 306 5 292 7C276 9 270 14 256 10C240 6 230 12 214 9C196 6 186 13 168 9C150 5 140 11 124 8C108 5 98 12 82 9C66 6 56 12 40 8C26 5 14 10 0 6Z' fill='%23eef4fc' fill-opacity='.92'/%3E%3C/svg%3E") top center / 100% 14px no-repeat;
+}
