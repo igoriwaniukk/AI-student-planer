@@ -194,7 +194,7 @@ export default function FestivePage({ pw, onBack }) {
   }
 
   return (
-    <div className="sc" style={{ height: '100%', overflowY: 'auto', padding: '20px 16px calc(var(--tabbar-h) + 28px)', position: 'relative', zIndex: 1, background: theme.bg }}>
+    <div className="sc" style={{ height: '100%', overflowY: 'auto', overflowX: 'hidden', padding: '20px 16px calc(var(--tabbar-h) + 28px)', position: 'relative', zIndex: 1, background: theme.bg }}>
       <div style={{ position: 'relative' }}>
         <Sky n={70} seed={xmas ? 3 : 11} />
         <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -281,7 +281,7 @@ export default function FestivePage({ pw, onBack }) {
                   </span>
                 )}
                 {isDog && (
-                  <span style={{ position: 'absolute', top: size / 2 - 18, [labelLeft ? 'right' : 'left']: size + 12, textAlign: labelLeft ? 'right' : 'left', fontSize: 14, fontWeight: 900, whiteSpace: 'nowrap', textShadow: '0 1px 3px #000' }}>
+                  <span style={{ position: 'absolute', top: size / 2 - 18, [labelLeft ? 'right' : 'left']: size + 12, width: Math.max(80, labelLeft ? x - size / 2 - 12 : w - x - size / 2 - 12), textAlign: labelLeft ? 'right' : 'left', fontSize: 14, fontWeight: 900, lineHeight: 1.2, textShadow: '0 1px 3px #000' }}>
                     {dogName(t, st.dog)}
                     <em style={{ display: 'block', fontStyle: 'normal', fontSize: 11.5, color: RARITY_COLOR[DOG_BY_ID[st.dog].rarity], marginTop: 2 }}>{t('pw.rarity.' + DOG_BY_ID[st.dog].rarity)}</em>
                   </span>
