@@ -3,7 +3,7 @@
     "name": "Pulgo",
     "slug": "pulgo",
     "scheme": "pulgo",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -64,6 +64,19 @@
         {
           "color": "#8b6dff"
         }
+      ],
+      [
+        "expo-alternate-app-icons",
+        [
+          {
+            "name": "Christmas",
+            "ios": "./assets/icon-christmas.png",
+            "android": {
+              "foregroundImage": "./assets/android-icon-foreground.png",
+              "backgroundColor": "#1a1440"
+            }
+          }
+        ]
       ]
     ],
     "extra": {

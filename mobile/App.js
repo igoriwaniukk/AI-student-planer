@@ -14,6 +14,7 @@ import { STRINGS, deviceLang } from './src/strings';
 import { scheduleReminders, cancelReminders, notificationStatus, requestNotifications, setupReminderChannel } from './src/reminders';
 import { openSignInSheet, signInWithApple } from './src/auth';
 import * as Premium from './src/purchases';
+import { useSeasonIcon } from './src/appIcon';
 
 // Pulgo on the iPhone: the real Pulgo website in a full-screen web view,
 // plus what a website can't do by itself — the system sign-in sheet,
@@ -97,6 +98,9 @@ function Shell() {
   }, [hideSplash]);
 
   useEffect(() => { setupReminderChannel((STRINGS[lang] || STRINGS.en).remindersChannel).catch(() => {}); }, [lang]);
+
+  // Christmas app icon in December, the normal one the rest of the year.
+  useSeasonIcon();
 
   const send = useCallback((msg) => {
     const js = `window.dispatchEvent(new CustomEvent('pulgo-native', { detail: ${JSON.stringify(msg)} })); true;`;
