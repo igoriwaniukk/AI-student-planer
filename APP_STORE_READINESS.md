@@ -172,13 +172,16 @@ New developer accounts often get this instead of a decision. It isn't a rejectio
 
 For version 1.1 (Premium), add to point 1 and 4: the Premium subscription in Settings → Pulgo Premium, sold through Apple in-app purchase with RevenueCat.
 
-### Update 1.1.1: Christmas app icon 👤
-What's in it: the app switches its icon by itself to the Christmas pug (lights, snow, red bow tie) from Dec 1 to Dec 26 every year, and back to the normal pug afterwards. iPhone shows a short "You have changed the icon for Pulgo" note when it switches. Code: `mobile/src/appIcon.js`, the `expo-alternate-app-icons` plugin in `mobile/app.json`, picture `mobile/assets/icon-christmas.png`.
+### Update 1.1.1: Christmas app icon + talking to your dog 👤
+What's in it:
+- The app switches its icon by itself to the Christmas pug (lights, snow, red bow tie) from Dec 1 to Dec 26 every year, and back to the normal pug afterwards. iPhone shows a short "You have changed the icon for Pulgo" note when it switches. Code: `mobile/src/appIcon.js`, the `expo-alternate-app-icons` plugin in `mobile/app.json`, picture `mobile/assets/icon-christmas.png`.
+- A microphone button in the dog's "What should I add?" box (tap the dog, or +): say "Math test next Friday", the words appear as you speak and it's added by itself when you stop. Uses Apple's speech recognition (`expo-speech-recognition`, `mobile/src/voice.js`); iPhone asks for the microphone and speech recognition the first time. The button only shows in 1.1.1 and later. In App Store Connect → App Privacy nothing changes (the voice isn't stored or sent to Pulgo, only the text).
 1. On your computer, in the project folder: `git pull`, then `cd mobile` and `npm install`.
 2. `npx eas-cli build -p ios --profile production` (the build number goes up by itself).
 3. `npx eas-cli submit -p ios --latest`.
 4. App Store Connect → Pulgo → **+ Version** → `1.1.1` → pick the new build → "What's New": e.g. "A Christmas look for Pulgo 🎄" → **Add for Review**.
-5. After Apple approves it (usually 1–2 days), people get the update; the icon switches the next time they open Pulgo in December.
+5. Test in TestFlight first: tap the dog → microphone → allow → say "Math test next Friday" → it should appear in the box and be added.
+6. After Apple approves it (usually 1–2 days), people get the update; the icon switches the next time they open Pulgo in December.
 
 ## 3. Apple review rules
 
