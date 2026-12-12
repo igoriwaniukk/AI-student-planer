@@ -77,6 +77,13 @@
             }
           }
         ]
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Pulgo uses the microphone when you tap the microphone button to tell your dog what to add.",
+          "speechRecognitionPermission": "Pulgo turns what you say into text so your dog can add it to your plan."
+        }
       ]
     ],
     "extra": {

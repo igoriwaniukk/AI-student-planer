@@ -15,6 +15,7 @@ import { scheduleReminders, cancelReminders, notificationStatus, requestNotifica
 import { openSignInSheet, signInWithApple } from './src/auth';
 import * as Premium from './src/purchases';
 import { useSeasonIcon } from './src/appIcon';
+import { startVoice, stopVoice } from './src/voice';
 
 // Pulgo on the iPhone: the real Pulgo website in a full-screen web view,
 // plus what a website can't do by itself — the system sign-in sheet,
@@ -34,6 +35,7 @@ const BEFORE_LOAD = `
   window.PulgoNative = {
     platform: ${JSON.stringify(Platform.OS)},
     version: ${JSON.stringify(APP_VERSION)},
+    voice: true,
     safeArea: ${JSON.stringify({ top: Math.round(INSETS.top || 0), bottom: Math.round(INSETS.bottom || 0) })},
   };
   true;
@@ -194,6 +196,12 @@ function Shell() {
         webReady.current = true;
         reply({ screen: pendingOpen.current });
         pendingOpen.current = null;
+        break;
+      case 'voice-start':
+        startVoice(msg.lang, send);
+        break;
+      case 'voice-stop':
+        stopVoice();
         break;
       case 'haptic':
         Haptics.notificationAsync(msg.kind === 'success' ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning).catch(() => {});
