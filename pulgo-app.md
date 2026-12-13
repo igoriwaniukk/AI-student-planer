@@ -158,6 +158,7 @@ Studying earns **chests**; chests hold **collectible 3D dogs**. Agreed with Igor
   - first video idea: slide 1 "🗣️: I can't make myself study today" → slide 2 the chat asking AI Pulgo "Give me a brutally honest wake-up call…" → slide 3 its dramatic answer
   - caption e.g. "Asked Pulgo for a brutally honest wake-up call. Now I'm studying 😭📚 #studymotivation #studytok #academicweapon #pulgo #fyp"
 - **Every video idea from Claude** comes with: a real trend from the last 2 weeks at most (checked on Virlo, virlo.ai/trends, that day, with the source), my Pulgo idea for that trend, and the trending sound to use with it. Never an old or made-up trend.
+- **Trends tab** on the content board (Dec 13, 2026): filled every morning at ~6:07 from Virlo, with a Pulgo idea, caption and "Add to my plan" for each trend.
 - **Reddit:** be helpful first, mention Pulgo later, in student subs (r/GetStudying, r/studytips, r/college).
 - Full plan: `MARKETING_PLAN.md`.
 

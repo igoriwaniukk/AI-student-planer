@@ -117,7 +117,13 @@ Each day has 2 video cards, read top to bottom:
 3. **Caption & hashtags** — with a Copy button.
 4. **Done?** — Recorded / TikTok / Reels / Shorts ticks (saved across devices).
 
-Plus 2 Reddit questions with a "top threads this week" link and a draft reply. The header shows
+Plus 2 Reddit questions with a "top threads this week" link and a draft reply.
+
+**Trends tab** (added Dec 13, 2026): today's TikTok trends that fit study content, from Virlo's public
+pages (virlo.ai/trends and its trending sounds list). Each card shows the format or song, Virlo's stage
+(🟢 Fresh / 🔵 Rising / 🟠 Peaking / 🔴 Fading), the real numbers, what people do, a faceless Pulgo video
+idea, a caption with a Copy button, and **Add to my plan**: the idea moves to "My plan" at the top of the
+tab with Recorded / TikTok / Reels / Shorts ticks (posted ones count toward the 14 a week). The header shows
 videos posted this week (goal 14).
 
 ### Daily brief (Claude Code routine)
@@ -132,6 +138,13 @@ videos posted this week (goal 14).
   - Never invents stats; never claims Pulgo is free or mentions prices.
 - Limits: web search can't search Reddit and rarely shows view counts or video length, so counts may be
   likes-only or stale. For exact numbers and real Reddit threads, use Claude in Chrome on a computer.
+
+### Daily trends (Claude Code routine)
+- Name: **Pulgo daily trends**, runs every day at ~6:07 Europe/Warsaw, just before the brief, and fills the
+  Trends tab. No push notification (the brief already sends one).
+- Reads only Virlo's public pages; never invents numbers; skips formats that need a face; writes nothing
+  if Virlo can't be reached.
+- TikTok's Creative Center was tried first, but its data can't be read automatically, so Virlo is the source.
 
 ### Weekly deeper search (optional, Claude in Chrome)
 Run once a week in the Claude in Chrome side panel to find that week's viral videos with exact stats,
