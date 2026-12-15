@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#08080c">
+<title>Mops Merge</title>
+<style>
+  :root { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #08080c; color: #fff; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", system-ui, sans-serif;
+    user-select: none; -webkit-user-select: none; touch-action: none; }
+  #app { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+    padding: calc(var(--safe-top) + 12px) 14px calc(var(--safe-bottom) + 14px); }
+  header { width: 100%; max-width: 480px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .card { background: #15131f; border: 1px solid #262238; border-radius: 16px; padding: 8px 14px; min-width: 84px; }
+  .label { font-size: 11px; color: #a58cff; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; }
+  .value { font-size: 24px; font-weight: 800; }
+  #nextBox { display: flex; flex-direction: column; align-items: center; }
+  #nextCanvas { width: 44px; height: 44px; }
+  #stage { flex: 1; width: 100%; max-width: 480px; display: flex; align-items: center; justify-content: center; margin-top: 12px; min-height: 0; }
+  #game { display: block; border-radius: 22px; background: linear-gradient(180deg, #120f1c, #0d0b15);
+    box-shadow: 0 0 0 1px #2a2540, 0 20px 60px rgba(109,77,255,.18); }
+  #chain { width: 100%; max-width: 480px; display: flex; justify-content: space-between; margin-top: 12px; font-size: 18px; opacity: .85; }
+  #overlay { position: fixed; inset: 0; background: rgba(8,8,12,.82); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center; flex-direction: column; text-align: center; padding: 24px; }
+  #overlay.show { display: flex; }
+  #overlay img { width: 110px; height: 110px; border-radius: 50%; box-shadow: 0 0 40px rgba(139,109,255,.45); }
+  #overlay h1 { margin: 18px 0 4px; font-size: 30px; }
+  #overlay p { margin: 4px 0; color: #c9baff; font-size: 16px; }
+  button { margin-top: 22px; border: 0; border-radius: 16px; padding: 15px 36px; font-size: 18px; font-weight: 700; color: #fff;
+    background: linear-gradient(135deg, #8b6dff, #6d4dff); box-shadow: 0 10px 30px rgba(109,77,255,.4); }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="card"><div class="label">Wynik</div><div class="value" id="score">0</div></div>
+    <div class="card" id="nextBox"><div class="label">Następny</div><canvas id="nextCanvas" width="88" height="88"></canvas></div>
+    <div class="card" style="text-align:right"><div class="label">Rekord</div><div class="value" id="best">0</div></div>
+  </header>
+  <div id="stage"><canvas id="game"></canvas></div>
+  <div id="chain"></div>
+</div>
+<div id="overlay">
+  <img id="ovImg" alt="">
+  <h1 id="ovTitle">Mops Merge</h1>
+  <p id="ovText">Wrzucaj owoce. Dwa takie same łączą się w większy.<br>Połącz dwa arbuzy, a pojawi się mops!</p>
+  <button id="ovBtn">Graj</button>
+</div>
+<script>
+const PUG_SRC = "data:image/webp;base64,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";
+const pugImg = new Image(); pugImg.src = PUG_SRC;
+document.getElementById('ovImg').src = PUG_SRC;
+
+// Łańcuch: 10 owoców + mops na końcu
+const LEVELS = [
+  { e: '🫐', c: '#5b6cff', r: 0.050 },
+  { e: '🍒', c: '#ff4d6d', r: 0.064 },
+  { e: '🍓', c: '#ff5c7a', r: 0.080 },
+  { e: '🍋', c: '#ffd84d', r: 0.096 },
+  { e: '🍊', c: '#ff9a3d', r: 0.112 },
+  { e: '🍎', c: '#ff4040', r: 0.130 },
+  { e: '🍐', c: '#b6e05a', r: 0.148 },
+  { e: '🍑', c: '#ffa98a', r: 0.166 },
+  { e: '🍍', c: '#f5c542', r: 0.186 },
+  { e: '🍉', c: '#3fd17a', r: 0.208 },
+  { e: 'PUG', c: '#8b6dff', r: 0.232 },
+];
+const POINTS = LEVELS.map((_, i) => (i + 1) * (i + 2) / 2);
+document.getElementById('chain').innerHTML = LEVELS.map(l => l.e === 'PUG' ? '<span>🐶</span>' : `<span>${l.e}</span>`).join('');
+
+const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
+const nextCanvas = document.getElementById('nextCanvas'), nctx = nextCanvas.getContext('2d');
+let W = 0, H = 0, DPR = 1, LINE_Y = 0;
+
+function resize() {
+  const stage = document.getElementById('stage');
+  const sw = stage.clientWidth, sh = stage.clientHeight;
+  // proporcje pojemnika 0.72 (szer./wys.)
+  let w = sw, h = sw / 0.72;
+  if (h > sh) { h = sh; w = h * 0.72; }
+  const oldW = W;
+  W = Math.floor(w); H = Math.floor(h); DPR = window.devicePixelRatio || 1;
+  canvas.width = W * DPR; canvas.height = H * DPR;
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  LINE_Y = H * 0.16;
+  if (oldW && oldW !== W) { const k = W / oldW; for (const b of balls) { b.x *= k; b.y *= k; b.r = rad(b.lvl); } }
+}
+const rad = lvl => LEVELS[lvl].r * W;
+
+let balls = [], effects = [], score = 0, best = +(localStorage.getItem('mm_best') || 0);
+let cur = 0, next = 0, aimX = 0, canDrop = true, running = false, overTimer = 0, idSeq = 1;
+document.getElementById('best').textContent = best;
+
+const randLevel = () => Math.floor(Math.random() * 5);
+function newGame() {
+  balls = []; effects = []; score = 0; overTimer = 0;
+  cur = randLevel(); next = randLevel(); aimX = W / 2; canDrop = true; running = true;
+  updateHud();
+}
+function updateHud() {
+  document.getElementById('score').textContent = score;
+  if (score > best) { best = score; localStorage.setItem('mm_best', best); }
+  document.getElementById('best').textContent = best;
+  nctx.clearRect(0, 0, 88, 88); drawBall(nctx, 44, 44, 34, next, 1);
+}
+
+function drawBall(c, x, y, r, lvl, alpha) {
+  const L = LEVELS[lvl];
+  c.save(); c.globalAlpha = alpha;
+  const g = c.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r);
+  g.addColorStop(0, '#ffffff55'); g.addColorStop(.25, L.c + 'cc'); g.addColorStop(1, L.c + '55');
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+  c.lineWidth = Math.max(1.5, r * .06); c.strokeStyle = L.c; c.stroke();
+  if (L.e === 'PUG') {
+    if (pugImg.complete) { c.beginPath(); c.arc(x, y, r * .9, 0, Math.PI * 2); c.clip(); c.drawImage(pugImg, x - r * .9, y - r * .9, r * 1.8, r * 1.8); }
+  } else {
+    c.font = `${r * 1.15}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(L.e, x, y + r * .06);
+  }
+  c.restore();
+}
+
+function drop() {
+  if (!running || !canDrop) return;
+  const r = rad(cur);
+  const x = Math.min(W - r, Math.max(r, aimX));
+  balls.push({ id: idSeq++, x, y: LINE_Y * 0.5, vx: 0, vy: 0, r, lvl: cur, age: 0, pop: 0 });
+  cur = next; next = randLevel(); canDrop = false;
+  setTimeout(() => canDrop = true, 450);
+  updateHud();
+  if (navigator.vibrate) navigator.vibrate(8);
+}
+
+// --- fizyka ---
+const G = 2600, SUB = 6;
+function step(dt) {
+  const h = dt / SUB;
+  for (let s = 0; s < SUB; s++) {
+    for (const b of balls) {
+      b.vy += G * (W / 400) * h;
+      b.x += b.vx * h; b.y += b.vy * h;
+      if (b.x < b.r) { b.x = b.r; b.vx *= -0.3; }
+      if (b.x > W - b.r) { b.x = W - b.r; b.vx *= -0.3; }
+      if (b.y > H - b.r) { b.y = H - b.r; b.vy *= -0.2; b.vx *= 0.96; }
+    }
+    const merged = new Set(), born = [];
+    for (let i = 0; i < balls.length; i++) {
+      const a = balls[i];
+      for (let j = i + 1; j < balls.length; j++) {
+        const b = balls[j];
+        const dx = b.x - a.x, dy = b.y - a.y, min = a.r + b.r, d2 = dx * dx + dy * dy;
+        if (d2 >= min * min) continue;
+        const d = Math.sqrt(d2) || 0.01, nx = dx / d, ny = dy / d;
+        if (a.lvl === b.lvl && !merged.has(a.id) && !merged.has(b.id)) {
+          merged.add(a.id); merged.add(b.id);
+          const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+          score += POINTS[a.lvl];
+          effects.push({ x: mx, y: my, r: a.r, t: 0, c: LEVELS[a.lvl].c });
+          if (a.lvl < LEVELS.length - 1) born.push({ id: idSeq++, x: mx, y: my, vx: 0, vy: 0, r: rad(a.lvl + 1), lvl: a.lvl + 1, age: 1, pop: 1 });
+          else score += 500; // dwa mopsy znikają z bonusem
+          continue;
+        }
+        const ma = a.r * a.r, mb = b.r * b.r, tot = ma + mb, over = (min - d);
+        a.x -= nx * over * (mb / tot); a.y -= ny * over * (mb / tot);
+        b.x += nx * over * (ma / tot); b.y += ny * over * (ma / tot);
+        const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+        if (rv < 0) {
+          const imp = -(1.2) * rv / (1 / ma + 1 / mb);
+          a.vx -= imp * nx / ma; a.vy -= imp * ny / ma;
+          b.vx += imp * nx / mb; b.vy += imp * ny / mb;
+        }
+      }
+    }
+    if (merged.size) {
+      balls = balls.filter(b => !merged.has(b.id)).concat(born);
+      updateHud();
+      if (navigator.vibrate) navigator.vibrate(15);
+    }
+  }
+  for (const b of balls) { b.vx *= 0.995; b.age += dt; if (b.pop > 0) b.pop = Math.max(0, b.pop - dt * 5); }
+  // koniec gry: owoc stoi nad linią dłużej niż 2 s
+  const danger = balls.some(b => b.age > 1.2 && b.y - b.r < LINE_Y && Math.abs(b.vy) < 60);
+  overTimer = danger ? overTimer + dt : Math.max(0, overTimer - dt);
+  if (overTimer > 2) gameOver();
+}
+
+function render() {
+  ctx.clearRect(0, 0, W, H);
+  // linia
+  const warn = Math.min(1, overTimer / 2);
+  ctx.save(); ctx.setLineDash([8, 8]); ctx.lineWidth = 2;
+  ctx.strokeStyle = warn > 0 ? `rgba(255,${120 - warn * 80},${120 - warn * 80},${.5 + warn * .5})` : 'rgba(165,140,255,.35)';
+  ctx.beginPath(); ctx.moveTo(10, LINE_Y); ctx.lineTo(W - 10, LINE_Y); ctx.stroke(); ctx.restore();
+  // celownik i owoc do zrzucenia
+  if (running) {
+    const r = rad(cur), x = Math.min(W - r, Math.max(r, aimX));
+    ctx.strokeStyle = 'rgba(201,186,255,.18)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x, LINE_Y * .5 + r); ctx.lineTo(x, H); ctx.stroke();
+    drawBall(ctx, x, LINE_Y * .5, r, cur, canDrop ? 1 : .45);
+  }
+  for (const b of balls) drawBall(ctx, b.x, b.y, b.r * (1 + b.pop * .15), b.lvl, 1);
+  for (const e of effects) {
+    ctx.save(); ctx.globalAlpha = 1 - e.t; ctx.strokeStyle = e.c; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(e.x, e.y, e.r * (1 + e.t * 1.2), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  }
+}
+
+let last = 0;
+function loop(t) {
+  const dt = Math.min(0.033, (t - last) / 1000 || 0); last = t;
+  if (running) step(dt);
+  effects.forEach(e => e.t += dt * 2.5); effects = effects.filter(e => e.t < 1);
+  render();
+  requestAnimationFrame(loop);
+}
+
+function gameOver() {
+  running = false;
+  document.getElementById('ovTitle').textContent = 'Koniec gry';
+  document.getElementById('ovText').innerHTML = `Twój wynik: <b>${score}</b><br>Rekord: ${best}`;
+  document.getElementById('ovBtn').textContent = 'Zagraj jeszcze raz';
+  document.getElementById('overlay').classList.add('show');
+}
+
+// sterowanie: przesuń palcem, puść żeby zrzucić
+const toX = ev => ev.clientX - canvas.getBoundingClientRect().left;
+let pressing = false;
+window.addEventListener('pointerdown', ev => { if (!running || ev.target.tagName === 'BUTTON') return; pressing = true; aimX = toX(ev); });
+window.addEventListener('pointermove', ev => { if (running) aimX = toX(ev); });
+window.addEventListener('pointerup', ev => { if (!pressing) return; pressing = false; aimX = toX(ev); drop(); });
+document.getElementById('ovBtn').addEventListener('click', () => { document.getElementById('overlay').classList.remove('show'); newGame(); });
+window.addEventListener('resize', resize);
+
+resize(); aimX = W / 2; cur = randLevel(); next = randLevel(); updateHud();
+document.getElementById('overlay').classList.add('show');
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
