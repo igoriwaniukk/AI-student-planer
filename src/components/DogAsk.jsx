@@ -91,14 +91,14 @@ export function AskBox({ onSubmit, busy = false, autoFocus = false, height = 54,
 
 // Tapping the dog in the corner: a bubble above it. Tell it what to add
 // (it puts it in the plan by itself), or tap Task / Exam / Weekly / Chat.
-export function DogAskPanel({ busy, bottom, onSubmit, onClose, onTask, onExam, onWeekly, onChat, onFocus, onBlur }) {
+export function DogAskPanel({ busy, bottom, onSubmit, onClose, onTask, onExam, onWeekly, onChat, onFocus, onBlur, tail = 'right' }) {
   const { t } = useLang();
   const tiles = [['task', t('quickAdd.taskTitle'), onTask], ['exam', t('dog.exam'), onExam], ['week', t('dog.weekly'), onWeekly], ['chat', t('dog.chat'), onChat]];
   return (
     <>
       <div onClick={busy ? undefined : onClose} style={{ position: 'absolute', inset: 0, zIndex: 46, background: 'rgba(4,4,8,.62)', backdropFilter: 'blur(3px)', WebkitBackdropFilter: 'blur(3px)' }} />
       <div style={{ position: 'absolute', left: 14, right: 14, bottom, zIndex: 47, borderRadius: 24, background: '#14121c', border: '1.5px solid #2a2836', padding: '18px 16px 14px', boxShadow: '0 18px 40px rgba(0,0,0,.5)', animation: 'fadeUp .22s ease both' }}>
-        <span style={{ position: 'absolute', right: 40, bottom: -10, width: 18, height: 18, background: '#14121c', borderRight: '1.5px solid #2a2836', borderBottom: '1.5px solid #2a2836', transform: 'rotate(45deg)' }} />
+        <span style={{ position: 'absolute', ...(tail === 'center' ? { left: '50%', marginLeft: -9 } : { right: 40 }), bottom: -10, width: 18, height: 18, background: '#14121c', borderRight: '1.5px solid #2a2836', borderBottom: '1.5px solid #2a2836', transform: 'rotate(45deg)' }} />
         <div style={{ fontSize: 19, fontWeight: 900, letterSpacing: '-.01em' }}>{t('dog.askTitle')}</div>
         <div style={{ fontSize: 13, color: '#a3a3b3', marginTop: 4, lineHeight: 1.4 }}>{t('dog.askSub')}</div>
         <div style={{ marginTop: 14 }}><AskBox onSubmit={onSubmit} busy={busy} onFocus={onFocus} onBlur={onBlur} height={52} /></div>

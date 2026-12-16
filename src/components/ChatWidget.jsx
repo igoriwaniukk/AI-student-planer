@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useChat } from '../hooks/useChat';
-import { buildChatContext, OPEN_CHAT_EVENT, CLOSE_CHAT_EVENT, DOG_ASK_EVENT } from '../lib/chatContext';
-import { upcomingExams, hm, toMinutes, checkBlockConflict, taskShortLabel, daysPill, planFor, localDateKey } from '../lib/plannerLogic';
+import { buildChatContext, OPEN_CHAT_EVENT, CLOSE_CHAT_EVENT, DOG_ASK_EVENT, OPEN_ASK_EVENT } from '../lib/chatContext';
+import { upcomingExams, hm, toMinutes, checkBlockConflict, taskShortLabel, daysPill, planFor } from '../lib/plannerLogic';
 import { NUM_TODAY, REFERENCE_DAY } from '../lib/plannerData';
 import { VALUE_KEY, DAY_KEY } from '../lib/i18n';
 import { useLang } from '../lib/useLang';
@@ -9,9 +9,6 @@ import { AppShellPortal, BackButton, Chip } from './ui';
 import { PugImg, PugLive } from './PugMascot';
 import { openPaywall } from '../lib/premium';
 import { showAdded, taskItem, examItem, weekItem, whenLabel } from '../lib/addedFx';
-import Dog2D from './pugWorld/Dog2D';
-import { activeEvent } from '../lib/pugWorld/logic';
-import { DOG_BY_ID } from '../lib/pugWorld/catalog.js';
 import { DogAskPanel } from './DogAsk';
 
 // What the dog's quick-add box may add by itself, without the confirm card
@@ -323,7 +320,7 @@ function ReportSheet({ onPick, onClose }) {
   );
 }
 
-export default function ChatWidget({ planner, weeklyCapacity, profileDefaults, studyHistory, studentName, recurringActivities, setRecurringActivities, raised = false, pw = null, onAddTask, onAddExam, onAddActivity }) {
+export default function ChatWidget({ planner, weeklyCapacity, profileDefaults, studyHistory, studentName, recurringActivities, setRecurringActivities, raised = false, onAddTask, onAddExam, onAddActivity }) {
   const { t } = useLang();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -336,7 +333,6 @@ export default function ChatWidget({ planner, weeklyCapacity, profileDefaults, s
   // dog is adding what was typed there.
   const [ask, setAsk] = useState(false);
   const [askBusy, setAskBusy] = useState(false);
-  const [askTyping, setAskTyping] = useState(false);
   const area = useVisibleArea(open || ask);
   // Typing in the message box means the keyboard is up. (Inside the iPhone
   // app the page itself shrinks with the keyboard, so sizes alone can't
@@ -409,14 +405,6 @@ export default function ChatWidget({ planner, weeklyCapacity, profileDefaults, s
   // My dogs (the dog game) is a page of its own: the button would only
   // cover its cards there.
   const fabHidden = ['rescue', 'pets', 'event'].includes(planner.state.screen) && !open;
-  // Once the dog game has started, your main dog stands there instead of
-  // the round pug, and tapping it opens the quick-add bubble.
-  const dogId = pw?.enabled && pw.started ? pw.state.favorite : null;
-  // During a holiday event it wears a free festive hat (Santa hat at
-  // Christmas, party hat at New Year) unless it already wears a hat.
-  const festive = activeEvent(localDateKey())?.theme;
-  const dogWorn = dogId ? pw.state.outfits.worn[dogId] || {} : {};
-  const companionWorn = festive && !dogWorn.head && !DOG_BY_ID[dogId]?.costume ? { ...dogWorn, head: festive === 'xmas' ? 'santahat' : 'partyhat' } : dogWorn;
 
   // Tab screens: just above the tab bar (higher while the running-task bar
   // shows). Every other screen has no tab bar but often a big button at the
@@ -452,20 +440,23 @@ export default function ChatWidget({ planner, weeklyCapacity, profileDefaults, s
     setOpen(true);
   }
   // Other screens open the chat by firing OPEN_CHAT_EVENT (Home's tip card),
-  // and hand the dog something to add with DOG_ASK_EVENT (the + screen).
+  // the tab bar's + opens the "What should I add?" bubble (OPEN_ASK_EVENT),
+  // and DOG_ASK_EVENT hands it something to add right away.
   useEffect(() => {
     const onOpen = () => { setAsk(false); openChat(); };
     const onClose = () => setOpen(false);
     const onAsk = (e) => quickAsk(e.detail?.text || '');
+    const onOpenAsk = () => { setHello(false); if (!askBusy) setAsk((a) => !a); };
     window.addEventListener(OPEN_CHAT_EVENT, onOpen);
     window.addEventListener(CLOSE_CHAT_EVENT, onClose);
     window.addEventListener(DOG_ASK_EVENT, onAsk);
-    return () => { window.removeEventListener(OPEN_CHAT_EVENT, onOpen); window.removeEventListener(CLOSE_CHAT_EVENT, onClose); window.removeEventListener(DOG_ASK_EVENT, onAsk); };
+    window.addEventListener(OPEN_ASK_EVENT, onOpenAsk);
+    return () => { window.removeEventListener(OPEN_CHAT_EVENT, onOpen); window.removeEventListener(CLOSE_CHAT_EVENT, onClose); window.removeEventListener(DOG_ASK_EVENT, onAsk); window.removeEventListener(OPEN_ASK_EVENT, onOpenAsk); };
   });
   // Above the keyboard while typing in the bubble (it slides over the page in
-  // Safari), otherwise just above the dog.
+  // Safari), otherwise just above the tab bar's + button.
   const keyboardGap = area?.keyboard ? Math.max(0, window.innerHeight - area.top - area.height) : 0;
-  const askBottom = keyboardGap ? keyboardGap + 12 + 'px' : `calc(${fabBottom} + 86px)`;
+  const askBottom = keyboardGap ? keyboardGap + 12 + 'px' : 'calc(var(--tabbar-h) + 26px)';
   const closeAsk = (then) => { setAsk(false); then?.(); };
   const helloText = t('chat.pugHello' + (helloIdx % 3));
 
@@ -475,7 +466,7 @@ export default function ChatWidget({ planner, weeklyCapacity, profileDefaults, s
         <div
           onClick={openChat}
           style={{
-            position: 'absolute', right: 18, bottom: `calc(${fabBottom} + ${dogId ? 84 : 62}px)`, zIndex: 45, maxWidth: 200, padding: '9px 12px', borderRadius: '14px 14px 4px 14px',
+            position: 'absolute', right: 18, bottom: `calc(${fabBottom} + 62px)`, zIndex: 45, maxWidth: 200, padding: '9px 12px', borderRadius: '14px 14px 4px 14px',
             background: '#15112b', border: '1px solid rgba(139,109,255,.5)', boxShadow: '0 8px 22px rgba(0,0,0,.45)',
             fontSize: 12.5, fontWeight: 650, lineHeight: 1.35, color: '#e6dfff', cursor: 'pointer',
             animation: 'pugBubbleIn .28s cubic-bezier(.34,1.56,.64,1) both',
@@ -490,35 +481,22 @@ export default function ChatWidget({ planner, weeklyCapacity, profileDefaults, s
           bottom={askBottom}
           onSubmit={quickAsk}
           onClose={() => setAsk(false)}
-          onFocus={() => setAskTyping(true)}
-          onBlur={() => setAskTyping(false)}
           onTask={() => closeAsk(onAddTask)}
           onExam={() => closeAsk(onAddExam)}
           onWeekly={() => closeAsk(onAddActivity)}
           onChat={() => closeAsk(openChat)}
+          tail="center"
         />
       )}
-      {!fabHidden && dogId && !(ask && askTyping && keyboardGap) && (
-        <div
-          role="button"
-          aria-label={t('dog.open')}
-          onClick={() => { setHello(false); if (!askBusy) setAsk((a) => !a); }}
-          style={{ position: 'absolute', right: 8, bottom: `calc(${fabBottom} - 10px)`, width: 80, height: 80, zIndex: 47, cursor: 'pointer' }}
-        >
-          <div style={{ position: 'absolute', left: 18, right: 18, bottom: 6, height: 11, borderRadius: '50%', background: 'rgba(0,0,0,.55)', filter: 'blur(3px)' }} />
-          <Dog2D dogId={dogId} worn={companionWorn} />
-          {!ask && <span style={{ position: 'absolute', right: 4, top: 8, width: 22, height: 22, borderRadius: '50%', background: '#8b6dff', border: '2.5px solid #08080c', display: 'grid', placeItems: 'center', fontSize: 15, fontWeight: 900, lineHeight: 1, color: '#fff' }}>+</span>}
-        </div>
-      )}
-      {!fabHidden && !dogId && (
+      {!fabHidden && (
       <div
-        onClick={() => { setHello(false); if (!askBusy) setAsk((x) => !x); }}
+        onClick={() => { setAsk(false); openChat(); }}
         className="fab-btn"
         aria-label={t('chat.title')}
         style={{
           position: 'absolute', right: 16, bottom: fabBottom, width: 54, height: 54, borderRadius: '50%', padding: 2.5, boxSizing: 'border-box',
           background: 'linear-gradient(155deg,#8b6dff,#6d4dff)', cursor: 'pointer',
-          boxShadow: '0 10px 28px rgba(109,77,255,.45), 0 0 0 1px rgba(255,255,255,.08) inset', zIndex: 47,
+          boxShadow: '0 10px 28px rgba(109,77,255,.45), 0 0 0 1px rgba(255,255,255,.08) inset', zIndex: 45,
         }}
       >
         <PugLive size={49} paused={open} animation={hello && !open ? 'pugHello 1.1s ease-in-out' : undefined} />
