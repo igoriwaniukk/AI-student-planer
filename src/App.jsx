@@ -7,7 +7,7 @@ import QuickAddSheet from './components/QuickAddSheet';
 import AddTaskPage from './components/AddTaskPage';
 import { AddedStampHost } from './components/AddedStamp';
 import { StreakScreenHost } from './components/StreakScreen';
-import { CLOSE_CHAT_EVENT } from './lib/chatContext';
+import { CLOSE_CHAT_EVENT, OPEN_ASK_EVENT } from './lib/chatContext';
 import Plans from './screens/Plans';
 import Focus from './screens/Focus';
 import FinishSheet from './components/FinishSheet';
@@ -440,7 +440,6 @@ function MainApp({ name, setName, profilePhoto, setProfilePhoto, activities, set
         recurringActivities={recurringActivities}
         setRecurringActivities={setRecurringActivities}
         raised={showRunningBar}
-        pw={pugWorld}
         onAddTask={() => planner.openNewTaskEdit()}
         onAddExam={planner.startNewExam}
         onAddActivity={() => { setQuickAddMode('activity'); setQuickAddOpen(true); }}
@@ -466,7 +465,7 @@ function MainApp({ name, setName, profilePhoto, setProfilePhoto, activities, set
       <StreakScreenHost studyHistory={studyHistory} streak={streak} doneToday={todayDone} />
       <AddedStampHost pw={pugWorld} onSeeWeek={() => { window.dispatchEvent(new Event(CLOSE_CHAT_EVENT)); setQuickAddOpen(false); planner.go('calendar'); }} />
 
-      {TAB_SCREENS.has(screen) && <TabBar screen={screen} onNavigate={planner.go} onFabClick={() => setQuickAddOpen(true)} fabActive={quickAddOpen} />}
+      {TAB_SCREENS.has(screen) && <TabBar screen={screen} onNavigate={planner.go} onFabClick={() => window.dispatchEvent(new Event(OPEN_ASK_EVENT))} fabActive={quickAddOpen} />}
 
       {/* Waits for the focus screen's finish animation before celebrating. */}
       {celebrating && screen !== 'focus' && <StreakCelebration streak={streak} milestone={streakRewards.milestone} onClose={() => { setCelebrating(false); streakRewards.clearMilestone(); }} />}

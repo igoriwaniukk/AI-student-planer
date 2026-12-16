@@ -8,6 +8,9 @@ export const CLOSE_CHAT_EVENT = 'pulgo-close-chat';
 // Fired with { detail: { text } } to let the dog add something straight away
 // (the + screen's text box); ChatWidget does the adding.
 export const DOG_ASK_EVENT = 'pulgo-dog-ask';
+// Fired by the tab bar's + button: opens the "What should I add?" bubble
+// (ChatWidget), or closes it when it's already open.
+export const OPEN_ASK_EVENT = 'pulgo-open-ask';
 
 // Compact snapshot of the student's plan/goals sent to the AI chat backend
 // with each message, instead of the full app state (keeps the request small
