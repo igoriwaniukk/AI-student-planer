@@ -118,6 +118,10 @@ export function buildChatSystemPrompt(context, lang, replyLang) {
       'godzinę albo dodanie cotygodniowego zajęcia — użyj odpowiedniej funkcji zamiast ' +
       'tylko opisywać to słowami. Aplikacja zawsze poprosi ucznia o potwierdzenie przed zapisaniem zmiany, więc ' +
       'możesz swobodnie proponować konkretne wartości, a nie tylko pytać co zrobić.',
+    'Gdy dodajesz sprawdzian (add_exam), aplikacja sama od razu planuje sesje nauki do niego: łączny czas nauki (studyMinutes) ' +
+      'dzieli na sesje rozłożone na dni przed sprawdzianem (gdy sprawdzian jest jutro — na dziś). Nie mów, że nie możesz dodać sesji. ' +
+      'Dobierz studyMinutes do tego, ile czasu zostało i jak ważny jest sprawdzian. Gdy uczeń chce dodatkową sesję nauki na konkretny dzień ' +
+      '(np. „jedna sesja dziś”), dodaj ją przez add_task (przedmiot, daysUntil, durationMinutes).',
     'Gdy uczeń w jednej wiadomości wymienia kilka rzeczy do dodania (np. sprawdzian, zadanie i zajęcia), wywołaj funkcję ' +
       'osobno dla każdej z nich, wszystkie w tej samej odpowiedzi — nie pytaj o każdą po kolei. ' +
       'Do wywołań dopisz jedno krótkie zdanie, co dodajesz.',
