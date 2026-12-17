@@ -4,7 +4,7 @@ import { TASK_TEXT_KEY, VALUE_KEY } from '../lib/i18n';
 import {
   PLAN_LABELS, PREP_LABELS, RESCUE_LABELS, GOALS, REFERENCE_DAY, NUM_TODAY, PRIORITIES, RESCUE_TIME_MINUTES, realDateForNum, LEVELS, SUBJECTS,
 } from '../lib/plannerData';
-import { buildSchedule, buildRescueSchedule, activeIds as computeActiveIds, checkBlockConflict, upcomingExams, buildPrepSessions, buildPrepDates, buildPrepDayNums, weekdayDateLabel, dayConstraints, daysUntilFromISODate, durOf, taskKey, dayInfo, prepDayLabel, isTaskOn, taskDueOnDay, daySessionBreakdown, localDateKey, sessionDur, sessionClock, dayOpenTasks, timeStrToMinutes, roundedNowMinutes, planFor, draftFor, workingPlan, plannedElsewhere, timedTodoBlocks } from '../lib/plannerLogic';
+import { buildSchedule, buildRescueSchedule, activeIds as computeActiveIds, checkBlockConflict, upcomingExams, buildPrepSessions, buildPrepDates, buildPrepDayNums, autoPrepSessions, weekdayDateLabel, dayConstraints, daysUntilFromISODate, durOf, taskKey, dayInfo, prepDayLabel, isTaskOn, taskDueOnDay, daySessionBreakdown, localDateKey, sessionDur, sessionClock, dayOpenTasks, timeStrToMinutes, roundedNowMinutes, planFor, draftFor, workingPlan, plannedElsewhere, timedTodoBlocks } from '../lib/plannerLogic';
 import { requestAIPlan } from '../lib/aiPlan';
 import { planningContextForAI, taskForAI, examsForAI, busyOnDay, weeklyActivitiesForAI, dateOf } from '../lib/aiContext';
 import { aboutMeForAI } from '../lib/aboutMe';
@@ -1184,29 +1184,41 @@ export function usePlanner(defaults, activities, recurringActivities, persisted,
       subject: state.subject, title: state.nameValue.trim(), daysUntil: daysUntilFromISODate(state.examDate),
       grade: state.goal, importance: 'Średni', studyMinutes: totalMinutes || 120,
     });
-    update((s) => {
-      // Each prep session becomes a real school task too — on its own day,
-      // pre-selected — so it's actually remembered while planning that day
-      // (Planner's list, the generated schedule, the Tasks screen), not
-      // just tracked on this exam's own progress card.
-      const sessionTaskDefs = sessions.map((sess, i) => ({
-        id: 'examsession-' + id + '-' + i,
-        category: 'school', subject: s.subject, title: sess.title, dur: sess.dur,
-        priority: 'Wysoki priorytet', day: sess.day, color: '#f5a524', short: s.subject + ' — ' + sess.title,
-      }));
-      const taskDefs = s.taskDefs.concat(sessionTaskDefs);
-      const tasks = { ...s.tasks };
-      sessionTaskDefs.forEach((d) => { tasks[d.id] = true; });
-      // The time picked for each session on the Prep screen becomes its
-      // start, instead of being dropped (it used to land at wake time).
-      const startOverride = { ...s.startOverride };
+    update((s) => withPrepTasks(s, id, s.subject, sessions, true));
+    showExamAdded(sessions.length);
+  }
+  // Each prep session becomes a real school task too — on its own day,
+  // pre-selected — so it's actually remembered while planning that day
+  // (Planner's list, the generated schedule, the Tasks screen), not just
+  // tracked on this exam's own progress card. `keepTimes`: the time picked
+  // for each session on the Prep screen becomes its start.
+  function withPrepTasks(s, id, subject, sessions, keepTimes) {
+    const sessionTaskDefs = sessions.map((sess, i) => ({
+      id: 'examsession-' + id + '-' + i,
+      category: 'school', subject, title: sess.title, dur: sess.dur,
+      priority: 'Wysoki priorytet', day: sess.day, color: '#f5a524', short: subject + ' — ' + sess.title,
+    }));
+    const taskDefs = s.taskDefs.concat(sessionTaskDefs);
+    const tasks = { ...s.tasks };
+    sessionTaskDefs.forEach((d) => { tasks[d.id] = true; });
+    const startOverride = { ...s.startOverride };
+    if (keepTimes) {
       sessions.forEach((sess, i) => {
         const start = String(sess.time || '').split('–')[0];
         if (/^\d{1,2}:\d{2}$/.test(start)) startOverride[sessionTaskDefs[i].id] = timeStrToMinutes(start);
       });
-      return { examSessions: { ...s.examSessions, [id]: sessions }, taskDefs, tasks, startOverride };
-    });
-    showExamAdded(sessions.length);
+    }
+    return { examSessions: { ...s.examSessions, [id]: sessions }, taskDefs, tasks, startOverride };
+  }
+  // An exam added without the prep screen (the AI chat, the + bubble,
+  // voice) gets its study sessions right away (autoPrepSessions), on the
+  // days before it; the day's plan places them in free time. Returns
+  // { id, sessions }.
+  function addExamWithPrep(args) {
+    const id = addCustomExam(args);
+    const sessions = autoPrepSessions(args.studyMinutes, args.daysUntil);
+    update((s) => withPrepTasks(s, id, args.subject, sessions, false));
+    return { id, sessions };
   }
 
   // ---- day summary ----
@@ -1397,7 +1409,7 @@ export function usePlanner(defaults, activities, recurringActivities, persisted,
 
   return {
     state, aboutMe, constraints, constraintsFor, planDayNum, plannableTasks, update, def, ts, go,
-    toggleTask, generatePlan, deadlineGenerate, rescueGenerate, startNewExam,
+    toggleTask, generatePlan, deadlineGenerate, rescueGenerate, startNewExam, addExamWithPrep,
     startSession, togglePause, dismissBreakReminder, openFinish, cancelFinish, confirmFinish,
     openBlockEdit, moveBlockEdit, cancelBlockEdit, saveBlockEdit, removeBlock,
     addSessionMinute, completeSession, openTaskEdit, openNewTaskEdit, patchTaskEdit, stepTaskDur, cancelTaskEdit, saveTaskEdit, addTask, removeTaskDef,

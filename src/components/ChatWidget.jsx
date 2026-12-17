@@ -74,9 +74,11 @@ function describeAction(action, planner, deps, t) {
     return {
       summary: t('chat.actionAddExam', { label, when: daysPill(t, args.daysUntil).toLowerCase(), grade: subj(args.grade), importance: subj(args.importance), time: hm(args.studyMinutes) }),
       confirmedSummary: t('chat.actionAddExamDone', { label, when: daysPill(t, args.daysUntil).toLowerCase() }),
+      // The exam comes with its study sessions, spread over the days before
+      // it (addExamWithPrep), like a plan made on the exam screen.
       run: () => {
-        planner.addCustomExam(args);
-        return examItem({ subject: args.subject, title: args.title, day: NUM_TODAY + (args.daysUntil || 0) });
+        const { sessions } = planner.addExamWithPrep(args);
+        return examItem({ subject: args.subject, title: args.title, day: NUM_TODAY + (args.daysUntil || 0), sessions: sessions.length });
       },
     };
   }

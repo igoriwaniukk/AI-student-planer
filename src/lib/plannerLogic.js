@@ -419,6 +419,36 @@ export function buildPrepDayNums(count, examDay = NUM_TODAY + 11) {
   return days;
 }
 
+// Study sessions for an exam added without the prep screen (the AI chat,
+// the + bubble, voice): its study minutes split into sessions of about 40
+// minutes (20–90 each, at most 2 a day and 6 in all), spread from tomorrow
+// to the day before the exam — or today when the exam is tomorrow — ending
+// with a review and a short self-test. Returns
+// [{ title, type, day, dur, time, dateLabel, done }] like confirmPrep's.
+export function autoPrepSessions(studyMinutes, daysUntil) {
+  const t = (key, vars) => translate(getCurrentLang(), 'prepDef.' + key, vars);
+  const examDay = NUM_TODAY + Math.max(0, daysUntil || 0);
+  const lastDay = Math.max(NUM_TODAY, examDay - 1);
+  const firstDay = Math.min(REFERENCE_DAY, lastDay);
+  const freeDays = lastDay - firstDay + 1;
+  const total = Math.max(20, studyMinutes || 120);
+  const count = Math.max(1, Math.min(6, freeDays * 2, Math.round(total / 40)));
+  const dur = Math.min(90, Math.max(20, Math.round(total / count / 5) * 5));
+  const basics = { title: t('material') + t('basicsSuffix'), type: t('basicsType') };
+  const practice = { title: t('material') + t('exercisesSuffix'), type: t('exercisesType') };
+  const mixed = { title: t('mixedTitle.one', { n: 1 }), type: t('mixedType') };
+  const review = { title: t('reviewTitle'), type: t('reviewType') };
+  const test = { title: t('testTitle'), type: t('testType') };
+  const order = count === 1 ? [review]
+    : count === 2 ? [basics, test]
+      : count === 3 ? [basics, review, test]
+        : [basics, ...Array(count - 4).fill(practice), mixed, review, test];
+  return order.map((x, i) => {
+    const day = buildPrepDayNums(count, examDay)[i];
+    return { ...x, day, dur, time: range('17:00', dur), dateLabel: prepDayLabel(day), done: false };
+  });
+}
+
 export function buildPrepDates(count, examDay = NUM_TODAY + 11) {
   return buildPrepDayNums(count, examDay).map(prepDayLabel);
 }

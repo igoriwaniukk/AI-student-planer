@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import {
+  autoPrepSessions,
   fmt, span, toMinutes, hm, activeIds, lightenForEnergy, buildSchedule, buildRescueSchedule,
   checkBlockConflict, computeStreak, bestStreak, weeklyReview, examAtRisk,
   daySessionBreakdown, weekStats, currentWeekNums, examPrepProgress, sessionClock, dayOpenTasks, wrapUpMinutes, taskShortLabel, studiedToday, localDateKey, buildPrepDayNums, upcomingExams, dayConstraints,
@@ -427,5 +428,26 @@ describe('task keyword detection', () => {
     expect(iconForActivity('School')).toBe('🏫');
     expect(iconForActivity('Lekcja gitary')).toBe('🎸');
     expect(iconForActivity('Trening piłki nożnej')).toBe('⚽');
+  });
+});
+
+describe('autoPrepSessions (exam added by the AI)', () => {
+  it('exam tomorrow: sessions today, adding up to about the study time', () => {
+    const list = autoPrepSessions(120, 1);
+    expect(list.length).toBe(2);
+    expect(list.every((x) => x.day === NUM_TODAY)).toBe(true);
+    expect(list.reduce((a, x) => a + x.dur, 0)).toBe(120);
+  });
+  it('exam in a week: spread from tomorrow to the day before, ending with a self-test', () => {
+    const list = autoPrepSessions(180, 7);
+    expect(list.length).toBe(5);
+    expect(list[0].day).toBe(NUM_TODAY + 1);
+    expect(list.at(-1).day).toBe(NUM_TODAY + 6);
+    expect(list.every((x) => x.dur >= 20 && x.dur <= 90 && !x.done)).toBe(true);
+    expect(new Set(list.map((x) => x.title)).size).toBeGreaterThan(1);
+  });
+  it('never more than 6 sessions or 2 a day', () => {
+    expect(autoPrepSessions(1000, 30).length).toBe(6);
+    expect(autoPrepSessions(600, 2).length).toBe(2);
   });
 });
