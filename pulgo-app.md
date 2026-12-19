@@ -160,6 +160,8 @@ Studying earns **chests**; chests hold **collectible 3D dogs**. Agreed with Igor
   - first video idea: slide 1 "🗣️: I can't make myself study today" → slide 2 the chat asking AI Pulgo "Give me a brutally honest wake-up call…" → slide 3 its dramatic answer
   - caption e.g. "Asked Pulgo for a brutally honest wake-up call. Now I'm studying 😭📚 #studymotivation #studytok #academicweapon #pulgo #fyp"
 - **Every video idea from Claude** comes with: a real trend from the last 2 weeks at most (checked on Virlo, virlo.ai/trends, that day, with the source), my Pulgo idea for that trend, and the trending sound to use with it. Never an old or made-up trend.
+- **Weekly content mix** (from Dec 19, 2026): 2–3 motivation videos for reach (trending sound, dark desk, one strong line), 2 tip videos or carousels for saves and followers (methods, templates, step systems), and 1 video showing Pulgo in use. Best trick: a motivation hook that ends with one real tip. Tips and carousels get the most saves so far (study-tips carousel: 16 saves on 1,200 views).
+- **TikTok music:** the account only shows "Commercial sounds" (TikTok support said it's expected, Dec 2026). Licensed songs work directly; Igor can still add some normal songs by saving them from other videos. Instagram has the full library.
 - **Trends tab** on the content board (Dec 13, 2026): filled every morning at ~6:07 from Virlo, with a Pulgo idea, caption and "Add to my plan" for each trend.
 - **Reddit:** be helpful first, mention Pulgo later, in student subs (r/GetStudying, r/studytips, r/college).
 - Full plan: `MARKETING_PLAN.md`.
