@@ -411,7 +411,7 @@ export const EVENTS = [
     ],
   },
   {
-    id: 'ny2027', theme: 'ny', start: '2026-12-27', end: '2027-01-06',
+    id: 'ny2027', theme: 'ny', start: '2026-12-27', end: '2027-01-01',
     steps: [
       { at: 20, coins: 80 }, { at: 40, outfit: 'goldbow' }, { at: 70, chest: 'small' }, { at: 100, outfit: 'partyglasses' },
       { at: 140, dog: 'frenchie-party' }, { at: 180, chest: 'silver' }, { at: 220, outfit: 'tophat' }, { at: 260, dog: 'shiba-firework' },
