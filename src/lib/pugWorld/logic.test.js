@@ -225,7 +225,8 @@ describe('holiday events', () => {
     expect(activeEvent('2026-12-11').id).toBe('xmas2026');
     expect(activeEvent('2026-12-26').id).toBe('xmas2026');
     expect(activeEvent('2026-12-27').id).toBe('ny2027');
-    expect(activeEvent('2027-01-07')).toBe(null);
+    expect(activeEvent('2027-01-01').id).toBe('ny2027');
+    expect(activeEvent('2027-01-02')).toBe(null);
     expect(eventDaysLeft(EVENTS[0], '2026-12-24')).toBe(2);
   });
   it('sessions and a plan give points during an event, not outside it', () => {
